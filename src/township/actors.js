@@ -401,39 +401,74 @@ export function createActors({ root, refs }) {
     return g;
   };
 
-  const carDriver = (path, speed, color, startIndex = 0) => {
+  // turn a square road loop into a closed curve with rounded corners
+  const roadLoop = (points, radius = 3.4) => {
+    const pts = points.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const n = pts.length;
+    const corners = pts.map((cur, i) => {
+      const prev = pts[(i - 1 + n) % n];
+      const next = pts[(i + 1) % n];
+      const inDir = new THREE.Vector3().subVectors(prev, cur).normalize();
+      const outDir = new THREE.Vector3().subVectors(next, cur).normalize();
+      const r = Math.min(radius, prev.distanceTo(cur) * 0.3, next.distanceTo(cur) * 0.3);
+      return {
+        cur,
+        a: cur.clone().addScaledVector(inDir, r),
+        b: cur.clone().addScaledVector(outDir, r),
+      };
+    });
+    const curve = new THREE.CurvePath();
+    for (let i = 0; i < n; i += 1) {
+      const next = corners[(i + 1) % n];
+      curve.add(new THREE.LineCurve3(corners[i].b, next.a));
+      curve.add(new THREE.QuadraticBezierCurve3(next.a, next.cur, next.b));
+    }
+    return curve;
+  };
+
+  const carDriver = (loop, speed, color, startU = 0) => {
     const g = makeCar(color);
-    const state = { i: (startIndex + 1) % path.length, x: path[startIndex][0], z: path[startIndex][1], yaw: 0 };
-    g.position.set(state.x, 0, state.z);
+    const len = loop.getLength();
+    const state = { u: startU, yaw: 0, speed };
+    // face the travel direction: the model's nose points down +X
+    const faceTangent = (tan) => Math.atan2(-tan.z, tan.x);
+    const tan = loop.getTangentAt(startU);
+    state.yaw = faceTangent(tan);
+    loop.getPointAt(startU, g.position);
+    g.rotation.y = state.yaw;
+
     actors.push({
       update(t, dt) {
-        const target = path[state.i];
-        const dx = target[0] - state.x;
-        const dz = target[1] - state.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 1.2) {
-          state.i = (state.i + 1) % path.length;
-        } else {
-          const step = Math.min(dist, speed * dt);
-          state.x += (dx / dist) * step;
-          state.z += (dz / dist) * step;
-          const targetYaw = Math.atan2(dx, dz);
-          let diff = targetYaw - state.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          state.yaw += diff * Math.min(1, dt * 3.5);
-        }
-        g.position.set(state.x, 0, state.z);
+        // read the bend ahead and ease off before entering it
+        const here = loop.getTangentAt(state.u);
+        const ahead = loop.getTangentAt((state.u + 0.012) % 1);
+        const bend = Math.acos(clampNum(here.dot(ahead), -1, 1));
+        const want = speed * (1 - Math.min(0.42, bend * 2.6));
+        state.speed += (want - state.speed) * Math.min(1, dt * 2.2);
+
+        state.u = (state.u + (state.speed * dt) / len) % 1;
+        loop.getPointAt(state.u, g.position);
+        g.position.y = Math.sin(t * 8.5 + state.u * 40) * 0.012;
+
+        const dir = loop.getTangentAt(state.u);
+        const diff = wrapAngle(faceTangent(dir) - state.yaw);
+        state.yaw += diff * Math.min(1, dt * 7);
         g.rotation.y = state.yaw;
+        // lean the body a touch through the corner
+        g.rotation.z = clampNum(-diff * 0.6, -0.035, 0.035);
       },
     });
     return g;
   };
 
-  carDriver([[-3, 50], [-3, -40], [3, -40], [3, 50]], 6.2, 0x6b7c6d, 0);
-  carDriver([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 5.4, 0xb8ae9a, 1);
-  carDriver([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 5.0, 0x4c5352, 2);
-  carDriver([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 4.4, 0x8a6a4d, 0);
+  // main boulevard loop
+  carDriver(roadLoop([[-3, 50], [-3, -40], [3, -40], [3, 50]], 3), 6.4, 0x6b7c6d, 0);
+  // north street
+  carDriver(roadLoop([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 3.2), 5.6, 0xb8ae9a, 0.18);
+  // central street
+  carDriver(roadLoop([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 3.2), 5.2, 0x4c5352, 0.42);
+  // service loop behind the clusters
+  carDriver(roadLoop([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 2.6), 4.6, 0x8a6a4d, 0.66);
 
   /* ---------------- update loop ---------------- */
   const update = (t, dt) => {

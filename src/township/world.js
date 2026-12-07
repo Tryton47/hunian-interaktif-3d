@@ -500,9 +500,9 @@ export function createWorld() {
       box(0.08, 0.02, 4.6, white, -46 + i * 7.6, 0.1, 41.4, { cast: false });
     }
     box(46, 0.05, 4.8, asphalt, -32, 0.06, 41.3, { cast: false });
-    carShell(ruko, -43, 41.4, 0, 0x5d6a5a);
-    carShell(ruko, -27, 41.4, 0, 0xb8ae9a);
-    carShell(ruko, -12, 41.4, 0, 0x3d4547);
+    carShell(ruko, -43, 41.4, Math.PI / 2, 0x5d6a5a);
+    carShell(ruko, -27, 41.4, Math.PI / 2, 0xb8ae9a);
+    carShell(ruko, -12, 41.4, Math.PI / 2, 0x3d4547);
 
     /* ---------------- clusters ---------------- */
     const aria = zoneGroup("aria");
