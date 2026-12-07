@@ -734,6 +734,7 @@ h2 em {
   background: rgba(250, 248, 241, 0.72);
   border: 1px solid rgba(23, 26, 20, 0.13);
   backdrop-filter: blur(10px);
+  transition: right 0.45s var(--ease);
 }
 
 .map-tools button {
@@ -753,6 +754,10 @@ h2 em {
 .map-tools button:hover {
   background: var(--ink);
   color: var(--paper);
+}
+
+.hero.has-panel .map-tools {
+  right: calc(max(24px, (100vw - 1360px) / 2) + 376px);
 }
 
 .mood {
@@ -1555,6 +1560,10 @@ h2 em {
     padding: 22px 20px 20px;
   }
 
+  .hero.has-panel .map-tools {
+    right: calc(max(24px, (100vw - 1360px) / 2) + 344px);
+  }
+
   .zone-panel__title {
     font-size: 1.7rem;
   }
@@ -1736,6 +1745,10 @@ h2 em {
   .map-tools button {
     width: 34px;
     height: 34px;
+  }
+
+  .hero.has-panel .map-tools {
+    right: auto;
   }
 
   .markers {

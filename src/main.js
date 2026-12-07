@@ -70,11 +70,13 @@ function openPanel(zone) {
   fillPanel(zone);
   panel.classList.add("is-open");
   panel.setAttribute("aria-hidden", "false");
+  hero.classList.add("has-panel");
 }
 
 function closePanel() {
   panel.classList.remove("is-open");
   panel.setAttribute("aria-hidden", "true");
+  hero.classList.remove("has-panel");
 }
 
 function syncDock(id) {
