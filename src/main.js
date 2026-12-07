@@ -27,7 +27,6 @@ const panelCta = $("#panelCta");
 const panelClose = $("#panelClose");
 const panelReset = $("#panelReset");
 
-const dock = $("#zoneDock");
 const markerEls = new Map($$("[data-marker]").map((el) => [el.dataset.marker, el]));
 const moodButtons = $$("[data-mood]");
 const tip = $("#zoneTip");
@@ -79,14 +78,6 @@ function closePanel() {
   hero.classList.remove("has-panel");
 }
 
-function syncDock(id) {
-  $$("[data-zone]", dock).forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.zone === id);
-    if (btn.dataset.zone === id) btn.setAttribute("aria-current", "true");
-    else btn.removeAttribute("aria-current");
-  });
-}
-
 /* ---------------- selection ---------------- */
 
 function selectZone(id, opts = {}) {
@@ -95,7 +86,6 @@ function selectZone(id, opts = {}) {
 
   activeId = id;
   openPanel(zone);
-  syncDock(id);
   scene?.focusZone(id);
 
   if (opts.scroll) {
@@ -113,7 +103,6 @@ function selectZone(id, opts = {}) {
 function resetView() {
   activeId = null;
   closePanel();
-  syncDock(null);
   scene?.resetView();
 }
 
@@ -163,7 +152,6 @@ function initScene() {
       },
       onFocusChange(zone) {
         activeId = zone ? zone.id : null;
-        syncDock(activeId);
       },
     });
   } catch (error) {
@@ -174,10 +162,6 @@ function initScene() {
 }
 
 /* ---------------- interactions ---------------- */
-
-$$("[data-zone]", dock).forEach((btn) => {
-  btn.addEventListener("click", () => selectZone(btn.dataset.zone));
-});
 
 markerEls.forEach((el, id) => {
   el.addEventListener("click", () => selectZone(id));
@@ -253,7 +237,7 @@ const onScroll = () => {
 onScroll();
 window.addEventListener("scroll", onScroll, { passive: true });
 
-/* ---------------- reveal + counters ---------------- */
+/* ---------------- reveal ---------------- */
 
 const revealObserver = new IntersectionObserver(
   (entries) => {
@@ -270,37 +254,6 @@ $$("[data-reveal]").forEach((el) => {
   if (reduceMotion) el.classList.add("is-in");
   else revealObserver.observe(el);
 });
-
-function animateCount(el) {
-  const target = Number(el.dataset.count);
-  if (!Number.isFinite(target)) return;
-  if (reduceMotion) {
-    el.textContent = target.toLocaleString("id-ID");
-    return;
-  }
-  const duration = 1500;
-  const start = performance.now();
-  const tick = (now) => {
-    const p = Math.min((now - start) / duration, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(target * eased).toLocaleString("id-ID");
-    if (p < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-const countObserver = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      animateCount(entry.target);
-      countObserver.unobserve(entry.target);
-    }
-  },
-  { threshold: 0.5 },
-);
-
-$$("[data-count]").forEach((el) => countObserver.observe(el));
 
 /* ---------------- cursor + magnetic ---------------- */
 

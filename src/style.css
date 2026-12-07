@@ -544,65 +544,6 @@ h2 em {
   margin-top: 30px;
 }
 
-.stats {
-  display: flex;
-  gap: clamp(24px, 3.2vw, 46px);
-  margin-top: clamp(32px, 4vw, 48px);
-  padding-top: 20px;
-  border-top: 1px solid var(--line-strong);
-  max-width: 460px;
-}
-
-.stats dt {
-  font-size: 0.62rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.stats dd {
-  margin-top: 5px;
-  font-family: var(--serif);
-  font-size: clamp(1.45rem, 2.1vw, 1.9rem);
-  line-height: 1;
-}
-
-.hero__badge {
-  position: absolute;
-  z-index: 5;
-  top: calc(var(--nav-h) + 26px);
-  right: max(24px, calc((100vw - 1360px) / 2));
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 14px;
-  border: 1px solid rgba(23, 26, 20, 0.16);
-  border-radius: 999px;
-  background: rgba(250, 248, 241, 0.66);
-  backdrop-filter: blur(10px);
-  font-size: 0.64rem;
-  letter-spacing: 0.05em;
-  color: var(--ink-soft);
-}
-
-.hero__badge > span:last-child {
-  color: var(--muted);
-  letter-spacing: 0.12em;
-}
-
-.hero__badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  animation: badgePulse 2.4s var(--ease) infinite;
-}
-
-@keyframes badgePulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(63, 90, 69, 0.35); }
-  50% { box-shadow: 0 0 0 5px rgba(63, 90, 69, 0); }
-}
-
 .hero__hint {
   position: absolute;
   z-index: 5;
@@ -917,67 +858,6 @@ h2 em {
 .linkbtn:hover {
   color: var(--ink);
   border-color: var(--ink);
-}
-
-/* ---------- dock ---------- */
-.zone-dock {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 5px;
-  max-width: min(100% - 48px, 980px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-radius: 999px;
-  background: rgba(250, 248, 241, 0.82);
-  border: 1px solid rgba(23, 26, 20, 0.13);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 18px 40px -26px rgba(23, 26, 20, 0.42);
-}
-
-.zone-dock::-webkit-scrollbar {
-  display: none;
-}
-
-.zone-dock button {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  border-radius: 999px;
-  padding: 9px 13px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 0.68rem;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  transition: background 0.25s, color 0.25s;
-}
-
-.zone-dock button span {
-  font-size: 0.54rem;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  transition: color 0.25s;
-}
-
-.zone-dock button:hover {
-  background: rgba(23, 26, 20, 0.06);
-}
-
-.zone-dock button.is-active {
-  background: var(--green);
-  color: var(--paper);
-}
-
-.zone-dock button.is-active span {
-  color: rgba(244, 241, 233, 0.65);
 }
 
 /* ---------- hover tip ---------- */
@@ -1710,22 +1590,6 @@ h2 em {
     margin-top: 24px;
   }
 
-  .stats {
-    margin-top: 28px;
-    padding-bottom: 30px;
-  }
-
-  .hero__badge {
-    top: calc(var(--nav-h) + 12px);
-    right: 20px;
-    font-size: 0.58rem;
-    padding: 7px 11px;
-  }
-
-  .hero__badge > span:last-child {
-    display: none;
-  }
-
   .mood {
     top: calc(var(--nav-h) + clamp(300px, 46svh, 430px) - 58px);
     right: 20px;
@@ -1754,18 +1618,6 @@ h2 em {
   .markers {
     inset: var(--nav-h) 0 auto 0;
     height: clamp(300px, 46svh, 430px);
-  }
-
-  .zone-dock {
-    position: relative;
-    grid-row: 3;
-    left: auto;
-    bottom: auto;
-    transform: none;
-    width: calc(100% - 40px);
-    max-width: none;
-    margin: 26px auto 30px;
-    justify-content: flex-start;
   }
 
   .hero__hint {
@@ -1835,10 +1687,6 @@ h2 em {
     padding-inline: 16px;
   }
 
-  .zone-dock {
-    width: calc(100% - 32px);
-  }
-
   .products {
     grid-template-columns: minmax(0, 1fr);
     gap: 34px;
@@ -1850,10 +1698,6 @@ h2 em {
 
   .product__top {
     align-items: baseline;
-  }
-
-  .stats {
-    gap: 26px;
   }
 
   .hero__actions .btn {
@@ -1899,10 +1743,6 @@ h2 em {
     font-size: 0.92rem;
   }
 
-  .hero__badge {
-    display: none;
-  }
-
   .mood {
     right: 16px;
     top: calc(var(--nav-h) + clamp(300px, 46svh, 430px) - 58px);
@@ -1917,29 +1757,6 @@ h2 em {
   .map-tools {
     left: 16px;
     top: calc(var(--nav-h) + clamp(300px, 46svh, 430px) - 56px);
-  }
-
-  .zone-dock {
-    width: calc(100% - 24px);
-    padding: 4px;
-  }
-
-  .zone-dock button {
-    padding: 8px 10px;
-    font-size: 0.64rem;
-  }
-
-  .zone-dock button span {
-    display: none;
-  }
-
-  .stats {
-    flex-wrap: wrap;
-    gap: 20px 30px;
-  }
-
-  .stats > div {
-    flex: 1 1 30%;
   }
 
   .intro__facts {
