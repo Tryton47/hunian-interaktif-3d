@@ -575,6 +575,18 @@ export function createTownshipScene(canvas, options = {}) {
 
     actors.update(t, dt);
 
+    // water drifts and breathes, lamps warm up with a soft flicker at dusk
+    const water = world.mats.water;
+    if (water && water.map) {
+      water.map.offset.x = (t * 0.009) % 1;
+      water.map.offset.y = (t * 0.0042) % 1;
+      water.opacity = 0.9 + Math.sin(t * 0.9) * 0.035;
+    }
+    if (mood === "dusk") {
+      world.mats.lampGlass.emissiveIntensity =
+        1.62 + Math.sin(t * 2.6) * 0.1 + Math.sin(t * 7.3 + 1.2) * 0.04;
+    }
+
     // shadows follow the moving crowd, but 30fps is plenty
     if (frame % 2 === 0) renderer.shadowMap.needsUpdate = true;
 

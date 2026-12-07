@@ -377,6 +377,53 @@ export function createActors({ root, refs }) {
     });
   }
 
+  /* ---------------- birds ---------------- */
+  const birdMat = std(0x3f4640, { roughness: 0.9 });
+  const wingGeo = new THREE.BoxGeometry(0.62, 0.05, 0.2);
+  const bodyGeo = new THREE.BoxGeometry(0.13, 0.08, 0.46);
+  geos.push(wingGeo, bodyGeo);
+  const flock = [];
+  for (let i = 0; i < 7; i += 1) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, birdMat);
+    const left = new THREE.Mesh(wingGeo, birdMat);
+    const right = new THREE.Mesh(wingGeo, birdMat);
+    left.position.x = -0.33;
+    right.position.x = 0.33;
+    body.castShadow = left.castShadow = right.castShadow = false;
+    g.add(body, left, right);
+    g.scale.setScalar(2.2 + Math.random() * 1.1);
+    root.add(g);
+    flock.push({
+      g,
+      left,
+      right,
+      cx: -6 + (Math.random() - 0.5) * 26,
+      cz: -8 + (Math.random() - 0.5) * 26,
+      radius: 18 + Math.random() * 24,
+      height: 25 + Math.random() * 11,
+      speed: 0.055 + Math.random() * 0.05,
+      angle: Math.random() * Math.PI * 2,
+      flap: 4.5 + Math.random() * 3,
+      phase: Math.random() * 6.28,
+    });
+  }
+  actors.push({
+    update(t, dt) {
+      for (const b of flock) {
+        b.angle += dt * b.speed;
+        const a = b.angle;
+        const x = b.cx + Math.cos(a) * b.radius;
+        const z = b.cz + Math.sin(a) * b.radius;
+        b.g.position.set(x, b.height + Math.sin(t * 0.45 + b.phase) * 0.9, z);
+        b.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        const flap = Math.sin(t * b.flap + b.phase) * 0.5;
+        b.left.rotation.z = flap;
+        b.right.rotation.z = -flap;
+      }
+    },
+  });
+
   /* ---------------- cars ---------------- */
   const makeCar = (color) => {
     const g = new THREE.Group();
