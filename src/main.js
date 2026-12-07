@@ -374,10 +374,16 @@ form?.addEventListener("submit", (e) => {
 const yearEl = $("#year");
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+let introPlayed = false;
 function hideLoader() {
   loader?.classList.add("is-done");
   loader?.setAttribute("aria-hidden", "true");
   document.body.classList.remove("loading");
+  if (!introPlayed) {
+    introPlayed = true;
+    // let the overlay fade first so the opening sweep is actually seen
+    window.setTimeout(() => scene?.intro(), 240);
+  }
 }
 
 initScene();

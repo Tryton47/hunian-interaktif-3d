@@ -132,11 +132,19 @@ export function createTownshipScene(canvas, options = {}) {
   }
 
   /* ---------------- camera state ---------------- */
+  // orbit is the smoothed state that actually drives the camera;
+  // goal is what input and flights write to. Every frame orbit eases toward goal.
   const orbit = {
     target: new THREE.Vector3(0, 0, -6),
     azimuth: 0.18,
     polar: 0.94,
     distance: 168,
+  };
+  const goal = {
+    target: orbit.target.clone(),
+    azimuth: orbit.azimuth,
+    polar: orbit.polar,
+    distance: orbit.distance,
   };
   const overview = () => {
     const m = mobileQuery.matches || canvas.clientWidth < 780;
@@ -146,6 +154,8 @@ export function createTownshipScene(canvas, options = {}) {
   };
 
   let flight = null;
+  let spin = 0;
+
   const applyOrbit = () => {
     const sp = Math.sin(orbit.polar);
     camera.position.set(
@@ -156,25 +166,56 @@ export function createTownshipScene(canvas, options = {}) {
     camera.lookAt(orbit.target);
   };
 
+  // exponential ease that behaves the same at 30fps and 144fps
+  const easeTo = (dt, rate) => 1 - Math.exp(-dt * rate);
+
+  const dampOrbit = (dt) => {
+    orbit.target.lerp(goal.target, easeTo(dt, 6.4));
+    orbit.azimuth += (goal.azimuth - orbit.azimuth) * easeTo(dt, 8.5);
+    orbit.polar += (goal.polar - orbit.polar) * easeTo(dt, 8.5);
+    orbit.distance += (goal.distance - orbit.distance) * easeTo(dt, 6.0);
+  };
+
   const syncOrbit = (pos, target) => {
-    orbit.target.copy(target);
     const off = new THREE.Vector3().subVectors(pos, target);
     const d = off.length() || 1;
+    orbit.target.copy(target);
     orbit.distance = d;
     orbit.polar = Math.acos(clamp(off.y / d, -1, 1));
     orbit.azimuth = Math.atan2(off.x, off.z);
+    goal.target.copy(orbit.target);
+    goal.distance = orbit.distance;
+    goal.polar = orbit.polar;
+    goal.azimuth = orbit.azimuth;
   };
 
-  const startFlight = (pos, target, fov = 40) => {
+  // stop a flight without snapping: keep the exact camera pose we are at
+  const settle = () => {
+    if (!flight) return;
+    flight = null;
+    syncOrbit(camera.position, orbit.target);
+  };
+
+  const startFlight = (pos, target, fov = 40, arc = 1) => {
+    const fromPos = camera.position.clone();
+    const toPos = new THREE.Vector3(...pos);
+    const toTarget = new THREE.Vector3(...target);
+    const dist = fromPos.distanceTo(toPos);
+    // lift the path so long moves sweep over the township instead of sliding through it
+    const mid = fromPos.clone().add(toPos).multiplyScalar(0.5);
+    mid.y += Math.min(dist * 0.3, 54) * arc;
+    const side = new THREE.Vector3().subVectors(toPos, fromPos).cross(new THREE.Vector3(0, 1, 0));
+    if (side.lengthSq() > 0.0001) {
+      mid.addScaledVector(side.normalize(), Math.min(dist * 0.12, 18) * arc);
+    }
     flight = {
-      fromPos: camera.position.clone(),
+      curve: new THREE.QuadraticBezierCurve3(fromPos, mid, toPos),
       fromTarget: orbit.target.clone(),
-      toPos: new THREE.Vector3(...pos),
-      toTarget: new THREE.Vector3(...target),
+      toTarget,
       fromFov: camera.fov,
       toFov: fov,
       t: 0,
-      dur: reduceMotion ? 0.001 : 1.45,
+      dur: reduceMotion ? 0.001 : clamp(0.95 + dist * 0.0055, 1.1, 1.9),
     };
   };
 
@@ -294,11 +335,12 @@ export function createTownshipScene(canvas, options = {}) {
       lastY = e.clientY;
       downTime = performance.now();
       lastInteraction = performance.now();
-      flight = null;
+      settle();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
       dragging = false;
+      settle();
     }
   };
 
@@ -310,7 +352,7 @@ export function createTownshipScene(canvas, options = {}) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchDist) {
-        orbit.distance = clamp(orbit.distance * (pinchDist / d), 48, 320);
+        goal.distance = clamp(goal.distance * (pinchDist / d), 48, 320);
         pinchDist = d;
         lastInteraction = performance.now();
       }
@@ -322,8 +364,8 @@ export function createTownshipScene(canvas, options = {}) {
       lastX = e.clientX;
       lastY = e.clientY;
       dragMoved += Math.abs(dx) + Math.abs(dy);
-      orbit.azimuth -= dx * 0.0042;
-      orbit.polar = clamp(orbit.polar + dy * 0.0032, 0.22, 1.24);
+      goal.azimuth -= dx * 0.0042;
+      goal.polar = clamp(goal.polar + dy * 0.0032, 0.22, 1.24);
       lastInteraction = performance.now();
     } else {
       pointer.set(e.clientX, e.clientY);
@@ -452,7 +494,7 @@ export function createTownshipScene(canvas, options = {}) {
     if (!z) return;
     activeZone = id;
     autoRotate = false;
-    startFlight(z.camera, z.target, mobileQuery.matches ? 46 : 38);
+    startFlight(z.camera, z.target, mobileQuery.matches ? 46 : 38, 0.45);
     lastInteraction = performance.now();
     onFocusChange(z);
     if (opts.select) onSelect(id);
@@ -466,9 +508,29 @@ export function createTownshipScene(canvas, options = {}) {
   };
 
   const zoomBy = (factor) => {
-    flight = null;
-    orbit.distance = clamp(orbit.distance * factor, 46, 320);
+    settle();
+    goal.distance = clamp(goal.distance * factor, 46, 320);
     lastInteraction = performance.now();
+  };
+
+  // opening sweep: pull the camera back high, then glide down onto the masterplan
+  const intro = () => {
+    if (reduceMotion) return;
+    const o = overview();
+    const toTarget = new THREE.Vector3(...o.target);
+    const toPos = new THREE.Vector3(...o.pos);
+    const from = toPos.clone();
+    from.y += 44;
+    from.z += 34;
+    if (!mobileQuery.matches) from.x += 30;
+    camera.position.copy(from);
+    orbit.target.copy(toTarget);
+    goal.target.copy(toTarget);
+    camera.fov = o.fov + 7;
+    camera.updateProjectionMatrix();
+    camera.lookAt(orbit.target);
+    startFlight(o.pos, o.target, o.fov, 0.18);
+    flight.dur = 2.5;
   };
 
   /* ---------------- animate ---------------- */
@@ -488,22 +550,26 @@ export function createTownshipScene(canvas, options = {}) {
       flight.t += dt;
       const p = Math.min(flight.t / flight.dur, 1);
       const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      camera.position.lerpVectors(flight.fromPos, flight.toPos, e);
+      flight.curve.getPoint(e, camera.position);
       orbit.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
+      goal.target.copy(orbit.target);
       camera.fov = THREE.MathUtils.lerp(flight.fromFov, flight.toFov, e);
       camera.updateProjectionMatrix();
       camera.lookAt(orbit.target);
       if (p >= 1) {
-        const toPos = flight.toPos.clone();
+        const toPos = flight.curve.getPoint(1);
         const toTarget = flight.toTarget.clone();
         flight = null;
         syncOrbit(toPos, toTarget);
         applyOrbit();
       }
     } else {
-      if (!dragging && !activeZone && autoRotate && performance.now() - lastInteraction > 2200) {
-        orbit.azimuth += dt * 0.022;
-      }
+      const idle =
+        !dragging && !activeZone && autoRotate && performance.now() - lastInteraction > 2000;
+      // ramp the drift in and out so the world never starts or stops with a jolt
+      spin += ((idle ? 1 : 0) - spin) * easeTo(dt, 1.4);
+      if (spin > 0.001) goal.azimuth += dt * 0.04 * spin;
+      dampOrbit(dt);
       applyOrbit();
     }
 
@@ -560,6 +626,7 @@ export function createTownshipScene(canvas, options = {}) {
     focusZone,
     resetView,
     zoomBy,
+    intro,
     setMood,
     getMood: () => mood,
     getActive: () => activeZone,
