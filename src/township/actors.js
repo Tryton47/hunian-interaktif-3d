@@ -1,0 +1,379 @@
+import * as THREE from "three";
+
+/* =========================================================
+   Haven Township — living layer
+   People, gardener, joggers, kids, cars, moving props
+   ========================================================= */
+
+const SKIN = [0xd9b08c, 0xc08e66, 0x8d5f43, 0xe4c3a2];
+const SHIRT = [0xc9c1ad, 0x6b7c6d, 0x9a5f46, 0x46605e, 0xd8cfbd, 0x7a6a58];
+const PANTS = [0x3e423c, 0x2f3330, 0x6a6459, 0x4b5450];
+
+export function createActors({ root, refs }) {
+  const geos = [];
+  const mats = [];
+  const matCache = new Map();
+  const actors = [];
+
+  const std = (color, opts = {}) => {
+    const key = `${color}-${opts.roughness ?? 0.8}-${opts.metalness ?? 0}`;
+    if (matCache.has(key)) return matCache.get(key);
+    const m = new THREE.MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.8,
+      metalness: opts.metalness ?? 0,
+      ...opts,
+    });
+    matCache.set(key, m);
+    mats.push(m);
+    return m;
+  };
+
+  const add = (geo, material, x, y, z, opts = {}) => {
+    geos.push(geo);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(x, y, z);
+    if (opts.ry) mesh.rotation.y = opts.ry;
+    if (opts.rx) mesh.rotation.x = opts.rx;
+    if (opts.rz) mesh.rotation.z = opts.rz;
+    mesh.castShadow = opts.cast !== false;
+    mesh.receiveShadow = false;
+    (opts.parent || root).add(mesh);
+    return mesh;
+  };
+
+  const makePerson = (opts = {}) => {
+    const skin = opts.skin ?? SKIN[Math.floor(Math.random() * SKIN.length)];
+    const shirt = opts.shirt ?? SHIRT[Math.floor(Math.random() * SHIRT.length)];
+    const pants = opts.pants ?? PANTS[Math.floor(Math.random() * PANTS.length)];
+    const scale = opts.scale ?? 1;
+    const g = new THREE.Group();
+    g.scale.setScalar(scale);
+    root.add(g);
+
+    const body = add(
+      new THREE.CapsuleGeometry(0.21, 0.5, 4, 10),
+      std(shirt, { roughness: 0.9 }),
+      0,
+      1.28,
+      0,
+      { parent: g },
+    );
+    const head = add(new THREE.SphereGeometry(0.2, 14, 10), std(skin, { roughness: 0.85 }), 0, 1.9, 0, {
+      parent: g,
+    });
+    add(new THREE.SphereGeometry(0.205, 12, 8), std(0x2d2a24, { roughness: 1 }), 0, 1.98, 0.02, {
+      parent: g,
+      cast: false,
+    });
+    head.position.y = 1.9;
+
+    const legs = [];
+    const arms = [];
+    for (let i = 0; i < 2; i += 1) {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(i ? 0.12 : -0.12, 0.86, 0);
+      g.add(legPivot);
+      add(new THREE.BoxGeometry(0.14, 0.8, 0.16), std(pants, { roughness: 0.95 }), 0, -0.4, 0, {
+        parent: legPivot,
+      });
+      add(new THREE.BoxGeometry(0.15, 0.09, 0.26), std(0x2a2c28, { roughness: 1 }), 0, -0.8, 0.05, {
+        parent: legPivot,
+      });
+      legs.push(legPivot);
+
+      const armPivot = new THREE.Group();
+      armPivot.position.set(i ? 0.27 : -0.27, 1.52, 0);
+      g.add(armPivot);
+      add(new THREE.BoxGeometry(0.1, 0.62, 0.12), std(shirt, { roughness: 0.9 }), 0, -0.3, 0, {
+        parent: armPivot,
+      });
+      add(new THREE.SphereGeometry(0.075, 8, 6), std(skin, { roughness: 0.85 }), 0, -0.63, 0, {
+        parent: armPivot,
+      });
+      arms.push(armPivot);
+    }
+
+    return { group: g, body, head, legs, arms, phase: Math.random() * Math.PI * 2 };
+  };
+
+  const animateWalk = (p, t, moving = true, speed = 1) => {
+    const s = moving ? Math.sin(t * 7.5 * speed + p.phase) : 0;
+    p.legs[0].rotation.x = s * 0.55;
+    p.legs[1].rotation.x = -s * 0.55;
+    p.arms[0].rotation.x = -s * 0.45;
+    p.arms[1].rotation.x = s * 0.45;
+    p.body.position.y = 1.28 + Math.abs(Math.sin(t * 7.5 * speed + p.phase)) * 0.035;
+  };
+
+  /* ---------------- pedestrians on sidewalks ---------------- */
+  const walker = (path, speed, opts = {}) => {
+    const person = makePerson(opts);
+    const state = {
+      path,
+      i: 1,
+      speed,
+      pos: new THREE.Vector2(path[0][0], path[0][1]),
+      yaw: 0,
+    };
+    person.group.position.set(state.pos.x, 0, state.pos.y);
+    actors.push({
+      update(t, dt) {
+        const target = path[state.i];
+        const dx = target[0] - state.pos.x;
+        const dz = target[1] - state.pos.y;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.35) {
+          state.i = (state.i + 1) % path.length;
+        } else {
+          const step = Math.min(dist, speed * dt);
+          state.pos.x += (dx / dist) * step;
+          state.pos.y += (dz / dist) * step;
+          const targetYaw = Math.atan2(dx, dz);
+          let diff = targetYaw - state.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          state.yaw += diff * Math.min(1, dt * 7);
+        }
+        person.group.position.set(state.pos.x, 0, state.pos.y);
+        person.group.rotation.y = state.yaw;
+        animateWalk(person, t, true, speed > 1.4 ? 1.15 : 1);
+      },
+    });
+    return person;
+  };
+
+  walker([[-8.2, 44], [-8.2, -36], [-6.2, -36], [-6.2, 44]], 1.35, {
+    shirt: 0x6b7c6d,
+    pants: 0x3e423c,
+  });
+  walker([[8.2, -36], [8.2, 20], [6.2, 20], [6.2, -36]], 1.2, {
+    shirt: 0xd8cfbd,
+    pants: 0x4b5450,
+  });
+  walker(
+    [
+      [-52, 16.8], [52, 16.8], [52, 18.6], [-52, 18.6],
+    ],
+    1.5,
+    { shirt: 0x9a5f46, pants: 0x2f3330 },
+  );
+  walker(
+    [
+      [-52, 26.2], [-10, 26.2], [-10, 27.8], [-52, 27.8],
+    ],
+    1.15,
+    { shirt: 0x46605e, pants: 0x3e423c, scale: 0.96 },
+  );
+  // pool deck stroll
+  walker(
+    [
+      [22, 12.4], [38, 12.4], [38, 14.2], [22, 14.2],
+    ],
+    0.85,
+    { shirt: 0xd9b08c, pants: 0x4b5450, scale: 0.95 },
+  );
+  // cluster resident
+  walker(
+    [
+      [30, -20], [30, -14], [44, -14], [44, -20], [38, -20], [38, -25], [30, -25],
+    ],
+    1.05,
+    { shirt: 0x7a6a58, pants: 0x2f3330 },
+  );
+
+  /* ---------------- joggers on the trail ---------------- */
+  const jogger = (offset, speed, color) => {
+    const p = makePerson({ shirt: color, pants: 0x2f3330, scale: 1 });
+    const state = { angle: offset };
+    actors.push({
+      update(t, dt) {
+        state.angle += dt * speed;
+        const a = state.angle;
+        const x = 47 + Math.cos(a) * 18.2;
+        const z = 38 + Math.sin(a) * 11.2;
+        p.group.position.set(x, 0, z);
+        p.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        animateWalk(p, t, true, 1.5);
+      },
+    });
+  };
+  jogger(0.4, 0.26, 0xc9c1ad);
+  jogger(3.6, 0.22, 0x9a5f46);
+
+  /* ---------------- gardener watering plants ---------------- */
+  const gardener = makePerson({ shirt: 0x6b7c6d, pants: 0x3e423c, scale: 1 });
+  gardener.group.position.set(-32.6, 0, 8.4);
+  gardener.group.rotation.y = -1.9;
+  // watering can
+  const can = new THREE.Group();
+  can.position.set(0.42, 1.05, 0.12);
+  gardener.group.add(can);
+  add(new THREE.CylinderGeometry(0.11, 0.13, 0.28, 10), std(0x7c817a, { metalness: 0.5, roughness: 0.4 }), 0, 0, 0, {
+    parent: can,
+  });
+  add(new THREE.CylinderGeometry(0.02, 0.03, 0.34, 6), std(0x7c817a, { metalness: 0.5, roughness: 0.4 }), 0.14, 0.05, 0.16, {
+    parent: can,
+    rx: 0.9,
+  });
+
+  // water drops as points
+  const DROPS = 34;
+  const dropGeo = new THREE.BufferGeometry();
+  const dropPos = new Float32Array(DROPS * 3);
+  const dropSeed = new Float32Array(DROPS);
+  for (let i = 0; i < DROPS; i += 1) {
+    dropSeed[i] = Math.random();
+    dropPos[i * 3] = 0.5 + Math.random() * 0.5;
+    dropPos[i * 3 + 1] = 1.0 - Math.random() * 1.1;
+    dropPos[i * 3 + 2] = 0.2 + Math.random() * 0.3;
+  }
+  dropGeo.setAttribute("position", new THREE.BufferAttribute(dropPos, 3));
+  geos.push(dropGeo);
+  const dropMat = new THREE.PointsMaterial({
+    color: 0x9fc9c5,
+    size: 0.045,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  });
+  mats.push(dropMat);
+  const drops = new THREE.Points(dropGeo, dropMat);
+  gardener.group.add(drops);
+
+  actorGardenerUpdate();
+  function actorGardenerUpdate() {
+    actors.push({
+      update(t) {
+        const sway = Math.sin(t * 2.2) * 0.16;
+        gardener.arms[1].rotation.x = -1.05 + sway;
+        gardener.arms[0].rotation.x = 0.08 + Math.sin(t * 0.9) * 0.04;
+        gardener.group.position.y = Math.abs(Math.sin(t * 1.1)) * 0.012;
+        const pos = dropGeo.attributes.position;
+        for (let i = 0; i < DROPS; i += 1) {
+          dropSeed[i] += 0.012;
+          if (dropSeed[i] > 1) dropSeed[i] = 0;
+          const k = dropSeed[i];
+          pos.array[i * 3] = 0.55 + k * 0.5;
+          pos.array[i * 3 + 1] = 1.0 - k * 1.0;
+          pos.array[i * 3 + 2] = 0.28 + Math.sin(k * 7 + i) * 0.12;
+        }
+        pos.needsUpdate = true;
+      },
+    });
+  }
+
+  /* ---------------- kids at the playground ---------------- */
+  const kid = (offset, radius, speed, shirt) => {
+    const p = makePerson({ shirt, pants: 0x3e423c, scale: 0.68 });
+    const state = { angle: offset };
+    actors.push({
+      update(t, dt) {
+        state.angle += dt * speed;
+        const a = state.angle;
+        p.group.position.set(16.5 + Math.cos(a) * radius, 0, 33.5 + Math.sin(a) * radius * 0.72);
+        p.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        animateWalk(p, t, true, 1.8);
+      },
+    });
+  };
+  kid(0.2, 3.6, 0.5, 0xc9a24d);
+  kid(2.6, 4.4, -0.4, 0xa9503c);
+  kid(4.4, 2.6, 0.62, 0x4f7d7d);
+
+  // kid on a spring rider, bouncing
+  const rider = makePerson({ shirt: 0xc9a24d, pants: 0x3e423c, scale: 0.62 });
+  rider.group.position.set(19.7, 0.72, 30.7);
+  actors.push({
+    update(t) {
+      rider.group.position.y = 0.72 + Math.abs(Math.sin(t * 3.4)) * 0.08;
+      rider.group.rotation.z = Math.sin(t * 3.4) * 0.05;
+      rider.legs[0].rotation.x = 0.8;
+      rider.legs[1].rotation.x = 0.8;
+      rider.arms[0].rotation.x = 0.5;
+      rider.arms[1].rotation.x = 0.5;
+    },
+  });
+
+  /* ---------------- swings ---------------- */
+  if (refs.swings) {
+    actors.push({
+      update(t) {
+        refs.swings.forEach((s) => {
+          s.pivot.rotation.x = Math.sin(t * 1.5 + s.phase) * 0.12;
+        });
+      },
+    });
+  }
+
+  /* ---------------- cars ---------------- */
+  const makeCar = (color) => {
+    const g = new THREE.Group();
+    root.add(g);
+    const paint = std(color, { roughness: 0.28, metalness: 0.35 });
+    add(new THREE.BoxGeometry(4.3, 0.6, 1.85), paint, 0, 0.62, 0, { parent: g });
+    add(new THREE.BoxGeometry(2.35, 0.55, 1.62), paint, -0.15, 1.16, 0, { parent: g });
+    add(new THREE.BoxGeometry(2.15, 0.36, 1.66), std(0x22302e, { roughness: 0.15, metalness: 0.3 }), -0.15, 1.19, 0, {
+      parent: g,
+      cast: false,
+    });
+    [[-1.35, 0.86], [1.38, 0.86], [-1.35, -0.86], [1.38, -0.86]].forEach(([x, z]) => {
+      const w = add(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 12), std(0x24261f, { roughness: 0.95 }), x, 0.35, z, {
+        parent: g,
+      });
+      w.rotation.x = Math.PI / 2;
+    });
+    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.7 }), 2.16, 0.64, 0.45, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.7 }), 2.16, 0.64, -0.45, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 }), -2.16, 0.66, 0.5, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 }), -2.16, 0.66, -0.5, { parent: g, cast: false });
+    return g;
+  };
+
+  const carDriver = (path, speed, color, startIndex = 0) => {
+    const g = makeCar(color);
+    const state = { i: (startIndex + 1) % path.length, x: path[startIndex][0], z: path[startIndex][1], yaw: 0 };
+    g.position.set(state.x, 0, state.z);
+    actors.push({
+      update(t, dt) {
+        const target = path[state.i];
+        const dx = target[0] - state.x;
+        const dz = target[1] - state.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 1.2) {
+          state.i = (state.i + 1) % path.length;
+        } else {
+          const step = Math.min(dist, speed * dt);
+          state.x += (dx / dist) * step;
+          state.z += (dz / dist) * step;
+          const targetYaw = Math.atan2(dx, dz);
+          let diff = targetYaw - state.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          state.yaw += diff * Math.min(1, dt * 3.5);
+        }
+        g.position.set(state.x, 0, state.z);
+        g.rotation.y = state.yaw;
+      },
+    });
+    return g;
+  };
+
+  carDriver([[-3, 50], [-3, -40], [3, -40], [3, 50]], 6.2, 0x6b7c6d, 0);
+  carDriver([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 5.4, 0xb8ae9a, 1);
+  carDriver([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 5.0, 0x4c5352, 2);
+  carDriver([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 4.4, 0x8a6a4d, 0);
+
+  /* ---------------- update loop ---------------- */
+  const update = (t, dt) => {
+    for (const a of actors) a.update(t, dt);
+  };
+
+  const dispose = () => {
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+    matCache.clear();
+  };
+
+  return { update, dispose };
+}

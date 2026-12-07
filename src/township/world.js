@@ -1,0 +1,890 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+/* =========================================================
+   Haven Township — masterplan world builders
+   ========================================================= */
+
+function canvasTexture(draw, size = 256) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  draw(ctx, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function grassTexture() {
+  const tex = canvasTexture((ctx, s) => {
+    ctx.fillStyle = "#7d8d64";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2600; i += 1) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const light = Math.random() > 0.5;
+      ctx.fillStyle = light
+        ? `rgba(150, 166, 122, ${0.08 + Math.random() * 0.14})`
+        : `rgba(60, 76, 46, ${0.05 + Math.random() * 0.12})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 2);
+    }
+  }, 512);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(18, 18);
+  return tex;
+}
+
+function asphaltTexture() {
+  const tex = canvasTexture((ctx, s) => {
+    ctx.fillStyle = "#51534c";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 1800; i += 1) {
+      const v = 60 + Math.random() * 50;
+      ctx.fillStyle = `rgba(${v}, ${v + 2}, ${v - 2}, ${0.05 + Math.random() * 0.14})`;
+      ctx.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5);
+    }
+  }, 256);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 10);
+  return tex;
+}
+
+function waterTexture() {
+  const tex = canvasTexture((ctx, s) => {
+    const g = ctx.createLinearGradient(0, 0, s, s);
+    g.addColorStop(0, "#6fa5a0");
+    g.addColorStop(0.5, "#558b88");
+    g.addColorStop(1, "#6ea6a2");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = "rgba(235, 248, 244, 0.18)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 26; i += 1) {
+      const y = (i / 26) * s + Math.random() * 4;
+      ctx.beginPath();
+      for (let x = 0; x <= s; x += 8) {
+        const yy = y + Math.sin(x * 0.05 + i) * 2.4;
+        if (x === 0) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+  }, 256);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+function textTexture(text, opts = {}) {
+  const w = opts.width || 1024;
+  const h = opts.height || 256;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = opts.color || "#f5f1e6";
+  ctx.font = `600 ${opts.size || 96}px Inter, Arial, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.letterSpacing = "14px";
+  ctx.fillText(text, w / 2, h / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createWorld() {
+  const root = new THREE.Group();
+  const geos = [];
+  const mats = {};
+  const zones = {};
+  const pickables = [];
+  const refs = { lamps: [] };
+
+  const mat = (name, params) => {
+    const m = new THREE.MeshStandardMaterial(params);
+    mats[name] = m;
+    return m;
+  };
+
+  const grass = mat("grass", { map: grassTexture(), color: 0xffffff, roughness: 1 });
+  const asphalt = mat("asphalt", { map: asphaltTexture(), color: 0xffffff, roughness: 0.95 });
+  const concrete = mat("concrete", { color: 0xd9d3c5, roughness: 0.92 });
+  const concreteDark = mat("concreteDark", { color: 0xbdb6a8, roughness: 0.95 });
+  const wall = mat("wall", { color: 0xf2eee3, roughness: 0.88 });
+  const wallWarm = mat("wallWarm", { color: 0xe7dcc8, roughness: 0.9 });
+  const wood = mat("wood", { color: 0x9a6b46, roughness: 0.78 });
+  const woodDark = mat("woodDark", { color: 0x6c4730, roughness: 0.8 });
+  const roof = mat("roof", { color: 0x33352f, roughness: 0.72 });
+  const dark = mat("dark", { color: 0x24251f, roughness: 0.6 });
+  const green = mat("green", { color: 0x6f8352, roughness: 0.95, flatShading: true });
+  const greenDark = mat("greenDark", { color: 0x4f6440, roughness: 0.95, flatShading: true });
+  const hedge = mat("hedge", { color: 0x5a7047, roughness: 0.98, flatShading: true });
+  const sand = mat("sand", { color: 0xd6c39b, roughness: 1 });
+  const track = mat("track", { color: 0xa95f46, roughness: 0.95 });
+  const metal = mat("metal", { color: 0x7c817a, roughness: 0.45, metalness: 0.55 });
+  const white = mat("white", { color: 0xf7f4ea, roughness: 0.8 });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0x9dbcb5,
+    roughness: 0.12,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.42,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    depthWrite: false,
+  });
+  mats.glass = glass;
+  const water = new THREE.MeshStandardMaterial({
+    map: waterTexture(),
+    color: 0xffffff,
+    roughness: 0.08,
+    metalness: 0.32,
+    transparent: true,
+    opacity: 0.94,
+  });
+  mats.water = water;
+  const lampGlass = new THREE.MeshStandardMaterial({
+    color: 0xfff0cd,
+    emissive: 0xffcf87,
+    emissiveIntensity: 0.2,
+    roughness: 0.3,
+  });
+  mats.lampGlass = lampGlass;
+
+  const add = (geo, material, x, y, z, opts = {}) => {
+    geos.push(geo);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(x, y, z);
+    if (opts.ry) mesh.rotation.y = opts.ry;
+    if (opts.rx) mesh.rotation.x = opts.rx;
+    if (opts.rz) mesh.rotation.z = opts.rz;
+    mesh.castShadow = opts.cast !== false;
+    mesh.receiveShadow = opts.receive !== false;
+    (opts.parent || root).add(mesh);
+    return mesh;
+  };
+
+  const box = (w, h, d, m, x, y, z, opts) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, opts);
+  const cyl = (rt, rb, h, seg, m, x, y, z, opts) =>
+    add(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, opts);
+  const ball = (r, m, x, y, z, opts) =>
+    add(new THREE.IcosahedronGeometry(r, opts?.detail ?? 1), m, x, y, z, opts);
+
+  /* ---------------- ground + roads ---------------- */
+  const ground = add(new THREE.PlaneGeometry(220, 220), grass, 0, 0, -10, {
+    rx: -Math.PI / 2,
+    cast: false,
+  });
+  ground.receiveShadow = true;
+
+  const road = (w, d, x, z, opts = {}) =>
+    box(w, 0.08, d, asphalt, x, 0.04, z, { cast: false, ...opts });
+  const sidewalk = (w, d, x, z) => box(w, 0.12, d, concrete, x, 0.06, z, { cast: false });
+
+  // main boulevard
+  road(12, 118, 0, 0);
+  sidewalk(2.4, 118, -7.2, 0);
+  sidewalk(2.4, 118, 7.2, 0);
+
+  // cross roads
+  road(132, 9, 0, 22);
+  sidewalk(132, 1.8, 0, 16.8);
+  sidewalk(132, 1.8, 0, 27.2);
+  road(132, 9, 0, -12);
+  sidewalk(132, 1.8, 0, -17.4);
+  sidewalk(132, 1.8, 0, -6.6);
+
+  // north access road
+  road(96, 8, 0, -46);
+  sidewalk(96, 1.6, 0, -50.2);
+  sidewalk(96, 1.6, 0, -41.8);
+
+  // lane markings
+  const dashMat = mat("dash", { color: 0xe9e4d5, roughness: 0.9 });
+  for (let z = -50; z <= 54; z += 8) {
+    box(0.16, 0.02, 3.4, dashMat, 0, 0.1, z, { cast: false });
+  }
+  for (let x = -60; x <= 60; x += 8) {
+    if (Math.abs(x) < 8) continue;
+    box(3.4, 0.02, 0.16, dashMat, x, 0.1, 22, { cast: false });
+    box(3.4, 0.02, 0.16, dashMat, x, 0.1, -12, { cast: false });
+  }
+  for (let x = -44; x <= 44; x += 8) {
+    if (Math.abs(x) < 8) continue;
+    box(3.4, 0.02, 0.16, dashMat, x, 0.1, -46, { cast: false });
+  }
+
+  // roundabout at the entrance
+  cyl(9, 9, 0.1, 48, concreteDark, 0, 0.05, 56, { cast: false });
+  cyl(4.6, 4.6, 0.5, 32, hedge, 0, 0.28, 56, { cast: false });
+  cyl(0.9, 1.1, 3.2, 12, wood, 0, 1.8, 56, { cast: true });
+  ball(2.4, green, 0, 4.2, 56, { detail: 1 });
+
+  /* ---------------- gate + signage ---------------- */
+  const gate = new THREE.Group();
+  gate.position.set(0, 0, 49);
+  root.add(gate);
+  box(2.2, 6.4, 2.2, wall, -8.4, 3.2, 0, { parent: gate });
+  box(2.2, 6.4, 2.2, wall, 8.4, 3.2, 0, { parent: gate });
+  box(19.6, 0.9, 0.7, roof, 0, 6.6, 0, { parent: gate });
+  const signTex = textTexture("HAVEN TOWNSHIP", { width: 1400, height: 220, size: 108 });
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(12.4, 1.95),
+    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false }),
+  );
+  sign.position.set(0, 5.7, 0.42);
+  gate.add(sign);
+  const signBack = new THREE.Mesh(
+    new THREE.PlaneGeometry(12.4, 1.95),
+    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false }),
+  );
+  signBack.position.set(0, 5.7, -0.42);
+  signBack.rotation.y = Math.PI;
+  gate.add(signBack);
+
+  /* ---------------- street lamps ---------------- */
+  const lampPole = (x, z, ry = 0) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    root.add(g);
+    cyl(0.09, 0.12, 4.4, 8, dark, 0, 2.2, 0, { parent: g });
+    box(1.5, 0.1, 0.1, dark, 0.7, 4.4, 0, { parent: g });
+    const bulb = ball(0.22, lampGlass, 1.4, 4.28, 0, { parent: g, detail: 1 });
+    refs.lamps.push(bulb);
+    return g;
+  };
+  for (let z = 46; z >= -38; z -= 14) {
+    lampPole(-7.9, z, 0);
+    lampPole(7.9, z, Math.PI);
+  }
+  for (let x = -54; x <= 54; x += 18) {
+    if (Math.abs(x) < 10) continue;
+    lampPole(x, 15.6, -Math.PI / 2);
+    lampPole(x, -18.4, Math.PI / 2);
+  }
+
+  /* ---------------- zone helper ---------------- */
+  const zoneGroup = (id) => {
+    const g = new THREE.Group();
+    g.name = `zone-${id}`;
+    root.add(g);
+    zones[id] = g;
+    return g;
+  };
+
+  /* ---------------- nature props ---------------- */
+    const tree = (x, z, s = 1, parent = root, tone = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.scale.setScalar(s);
+      parent.add(g);
+      cyl(0.1, 0.16, 2.2, 7, woodDark, 0, 1.1, 0, { parent: g });
+      const foliage = tone ? greenDark : green;
+      ball(1.15, foliage, 0, 2.9, 0, { parent: g, detail: 1 });
+      ball(0.78, foliage, -0.8, 2.4, 0.35, { parent: g, detail: 1 });
+      ball(0.66, foliage, 0.75, 2.55, -0.3, { parent: g, detail: 1 });
+      ball(0.5, foliage, 0.1, 3.7, 0.2, { parent: g, detail: 1 });
+      return g;
+    };
+
+    const palm = (x, z, s = 1, parent = root) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.scale.setScalar(s);
+      parent.add(g);
+      cyl(0.09, 0.16, 3.6, 6, wood, 0, 1.8, 0, { parent: g });
+      for (let i = 0; i < 6; i += 1) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = box(2.1, 0.05, 0.42, green, Math.cos(a) * 0.8, 3.65, Math.sin(a) * 0.8, {
+          parent: g,
+          rz: Math.sin(a) * 0.22,
+          ry: -a,
+        });
+        leaf.position.y += 0.05;
+      }
+      ball(0.24, greenDark, 0, 3.55, 0, { parent: g, detail: 0 });
+      return g;
+    };
+
+    const bush = (x, z, s = 1, parent = root) =>
+      ball(0.5 * s, hedge, x, 0.35 * s, z, { parent, detail: 0 });
+
+    const bench = (x, z, ry = 0, parent = root) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      parent.add(g);
+      box(2.1, 0.1, 0.55, wood, 0, 0.48, 0, { parent: g });
+      box(2.1, 0.5, 0.09, wood, 0, 0.78, -0.24, { parent: g });
+      box(0.09, 0.46, 0.5, dark, -0.86, 0.24, 0, { parent: g });
+      box(0.09, 0.46, 0.5, dark, 0.86, 0.24, 0, { parent: g });
+      return g;
+    };
+
+    const umbrella = (x, z, parent = root) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      parent.add(g);
+      cyl(0.05, 0.05, 2.3, 6, metal, 0, 1.15, 0, { parent: g });
+      add(new THREE.ConeGeometry(1.55, 0.55, 8), white, 0, 2.35, 0, { parent: g });
+      return g;
+    };
+
+    const lounger = (x, z, ry = 0, parent = root) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      parent.add(g);
+      box(1.9, 0.14, 0.72, white, 0, 0.38, 0, { parent: g });
+      box(1.7, 0.1, 0.7, white, -0.82, 0.64, 0, { parent: g, rz: -0.55 });
+      box(0.08, 0.34, 0.62, metal, -0.85, 0.2, 0, { parent: g });
+      box(0.08, 0.34, 0.62, metal, 0.85, 0.2, 0, { parent: g });
+      return g;
+    };
+
+    const carShell = (parent, x, z, ry, color) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      parent.add(g);
+      const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.35 });
+      mats[`paint-${color}`] = paint;
+      box(4.3, 0.62, 1.85, paint, 0, 0.62, 0, { parent: g });
+      box(2.35, 0.56, 1.6, paint, -0.15, 1.16, 0, { parent: g });
+      box(2.1, 0.38, 1.64, glass, -0.15, 1.2, 0, { parent: g, cast: false });
+      const wheel = () => add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 12), dark, 0, 0, 0, { parent: g });
+      [[-1.35, 0.85], [1.35, 0.85], [-1.35, -0.85], [1.35, -0.85]].forEach(([wx, wz]) => {
+        const w = wheel();
+        w.position.set(wx, 0.36, wz);
+        w.rotation.x = Math.PI / 2;
+      });
+      box(0.5, 0.16, 1.5, white, 2.14, 0.6, 0, { parent: g, cast: false });
+      return g;
+    };
+
+    /* ---------------- modern house ---------------- */
+    const house = (parent, x, z, ry, opts = {}) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      parent.add(g);
+      const w = opts.w || 7.6;
+      const d = opts.d || 7;
+      const two = opts.two !== false;
+
+      box(w, 3.3, d, opts.warm ? wallWarm : wall, 0, 1.65, 0, { parent: g });
+      box(w + 0.8, 0.22, d + 0.8, roof, 0, 3.42, 0, { parent: g });
+      if (two) {
+        box(w * 0.64, 2.1, d * 0.78, wall, -w * 0.08, 4.55, -0.2, { parent: g });
+        box(w * 0.64 + 0.55, 0.2, d * 0.78 + 0.55, roof, -w * 0.08, 5.68, -0.2, { parent: g });
+        box(w * 0.52, 0.9, 0.05, glass, -w * 0.08, 4.7, d * 0.39 + 0.15, { parent: g, cast: false });
+      }
+
+      // ground-floor glazing + wood screen
+      box(w * 0.46, 1.75, 0.06, glass, -w * 0.16, 1.55, d / 2 + 0.04, { parent: g, cast: false });
+      box(w * 0.24, 2.15, 0.06, glass, w * 0.25, 1.5, d / 2 + 0.04, { parent: g, cast: false });
+      box(w * 0.14, 2.8, 0.09, wood, -w * 0.4, 1.55, d / 2 + 0.07, { parent: g });
+      for (let i = 0; i < 4; i += 1) {
+        box(0.07, 2.6, 0.13, woodDark, -w * 0.4 - 0.4 + i * 0.22, 1.55, d / 2 + 0.09, { parent: g });
+      }
+
+      // carport
+      const cx = w / 2 + 1.5;
+      box(3.6, 0.16, 4.4, roof, cx, 2.5, 0.5, { parent: g });
+      box(0.12, 2.5, 0.12, dark, cx - 1.6, 1.25, -1.4, { parent: g });
+      box(0.12, 2.5, 0.12, dark, cx - 1.6, 1.25, 2.4, { parent: g });
+      box(0.12, 2.5, 0.12, dark, cx + 1.6, 1.25, -1.4, { parent: g });
+      box(0.12, 2.5, 0.12, dark, cx + 1.6, 1.25, 2.4, { parent: g });
+      carShell(g, cx, 0.6, Math.PI / 2, opts.car || 0xdad4c4);
+
+      // entry path + planting
+      box(2.2, 0.06, 2.6, concrete, -w * 0.14, 0.03, d / 2 + 1.6, { parent: g, cast: false });
+      bush(-w * 0.45, d / 2 + 0.85, 0.8, g);
+      tree(w * 0.62, -d / 2 - 1.1, 0.75, g, 1);
+      box(0.07, 1.1, 2.6, hedge, -w / 2 - 0.2, 0.55, 1.6, { parent: g, cast: false });
+      return g;
+    };
+
+    /* ---------------- kost premium ---------------- */
+    const kostBuilding = (parent, x, z, w, d, floors, face) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      parent.add(g);
+      const h = floors * 3.05;
+      box(w, h, d, wall, 0, h / 2, 0, { parent: g });
+      box(w * 0.34, h, 0.1, wood, -w * 0.24, h / 2, d / 2 + 0.06, { parent: g });
+
+      for (let f = 1; f <= floors; f += 1) {
+        const y = f * 3.05 - 1.5;
+        box(w + 0.16, 0.18, d + 0.16, concreteDark, 0, y - 1.42, 0, { parent: g, cast: false });
+        // windows / balconies on the courtyard face
+        if (face === "east" || face === "west") {
+          const sx = face === "east" ? w / 2 : -w / 2;
+          for (let i = 0; i < 3; i += 1) {
+            const zz = -d / 2 + 2 + i * 2.6;
+            box(0.06, 1.4, 1.35, glass, sx + (face === "east" ? 0.04 : -0.04), y, zz, { parent: g, cast: false });
+          }
+          box(0.72, 0.1, d * 0.72, concrete, sx + (face === "east" ? 0.38 : -0.38), y - 1.15, 0, { parent: g });
+          box(0.05, 0.85, d * 0.72, metal, sx + (face === "east" ? 0.72 : -0.72), y - 0.72, 0, { parent: g, cast: false });
+        } else {
+          const sz = face === "south" ? d / 2 : -d / 2;
+          for (let i = 0; i < 4; i += 1) {
+            const xx = -w / 2 + 1.6 + i * ((w - 3.2) / 3);
+            box(1.15, 1.4, 0.06, glass, xx, y, sz + (face === "south" ? 0.04 : -0.04), { parent: g, cast: false });
+          }
+        }
+      }
+
+      box(w + 0.9, 0.22, d + 0.9, roof, 0, h + 0.12, 0, { parent: g });
+      box(w + 0.5, 0.5, 0.35, concrete, 0, h + 0.45, d / 2 - 0.2, { parent: g });
+      // entrance canopy
+      box(2.2, 0.12, 1.5, wood, 0, 2.6, d / 2 + 0.7, { parent: g });
+      box(0.1, 2.5, 0.1, woodDark, -1, 1.25, d / 2 + 1.35, { parent: g });
+      box(0.1, 2.5, 0.1, woodDark, 1, 1.25, d / 2 + 1.35, { parent: g });
+      return g;
+    };
+
+    const kost = zoneGroup("kost");
+    kost.position.set(-35, 0, 2);
+    kostBuilding(kost, -7, 2, 7, 15, 3, "east");
+    kostBuilding(kost, 9, 2, 7, 15, 3, "west");
+    kostBuilding(kost, 1, -7.5, 13, 6.5, 3, "south");
+    // courtyard
+    box(20, 0.06, 17, concrete, 1, 0.03, 2, { cast: false });
+    box(7.5, 0.1, 3.4, concreteDark, 1, 0.06, 5.6, { cast: false });
+    box(6.3, 0.42, 2.5, water, 1, 0.24, 5.6, { cast: false });
+    for (let i = 0; i < 4; i += 1) {
+      box(0.06, 3.1, 0.06, woodDark, -2.6 + i * 2.4, 1.55, 10.2, { parent: kost });
+    }
+    box(8.4, 0.16, 3.4, wood, 1, 3.1, 10.6, { parent: kost });
+    bench(-5.5, 9.4, Math.PI, kost);
+    bench(7.4, 9.4, Math.PI, kost);
+    umbrella(-6.2, 1.2, kost);
+    umbrella(8.2, 1.2, kost);
+    palm(-9.4, 10.3, 0.9, kost);
+    palm(11.2, 10.6, 0.9, kost);
+    tree(-10.6, -3, 0.9, kost, 1);
+    tree(12.4, -3, 0.9, kost, 1);
+    // management office sign
+    box(2.4, 0.5, 0.1, dark, 1, 2.4, 10.95, { parent: kost, cast: false });
+
+    /* ---------------- ruko row ---------------- */
+    const ruko = zoneGroup("ruko");
+    const rukoColors = [0xb07a4f, 0x8a6a4d, 0x9d7f5e, 0xa8754f, 0x82624a, 0x94765a];
+    for (let i = 0; i < 6; i += 1) {
+      const g = new THREE.Group();
+      g.position.set(-47 + i * 7.6, 0, 34);
+      ruko.add(g);
+      box(7.0, 10.2, 9.6, wall, 0, 5.1, 0, { parent: g });
+      box(7.3, 0.22, 9.9, roof, 0, 10.3, 0, { parent: g });
+      // shopfront
+      box(5.6, 2.5, 0.08, glass, 0, 1.45, 4.85, { parent: g, cast: false });
+      box(7.0, 0.5, 0.16, new THREE.MeshStandardMaterial({ color: rukoColors[i], roughness: 0.8 }), 0, 3.05, 4.9, { parent: g });
+      box(6.6, 0.12, 1.2, roof, 0, 3.3, 5.35, { parent: g });
+      // upper windows
+      for (let f = 0; f < 2; f += 1) {
+        for (let k = 0; k < 2; k += 1) {
+          box(2.2, 1.5, 0.06, glass, -1.7 + k * 3.4, 4.9 + f * 2.8, 4.86, { parent: g, cast: false });
+        }
+      }
+      // side pop-out sign
+      box(0.12, 0.9, 1.9, new THREE.MeshStandardMaterial({ color: rukoColors[i], roughness: 0.7 }), 3.56, 4.3, 4.4, { parent: g });
+    }
+    // parking bays in front of ruko
+    for (let i = 0; i < 6; i += 1) {
+      box(0.08, 0.02, 4.6, white, -46 + i * 7.6, 0.1, 41.4, { cast: false });
+    }
+    box(46, 0.05, 4.8, asphalt, -32, 0.06, 41.3, { cast: false });
+    carShell(ruko, -43, 41.4, 0, 0x5d6a5a);
+    carShell(ruko, -27, 41.4, 0, 0xb8ae9a);
+    carShell(ruko, -12, 41.4, 0, 0x3d4547);
+
+    /* ---------------- clusters ---------------- */
+    const aria = zoneGroup("aria");
+    const ariaSpots = [
+      [24, -24, 0.1], [38, -24, -0.05], [52, -24, 0.12],
+      [24, -37, Math.PI - 0.08], [38, -37, Math.PI], [52, -37, Math.PI + 0.06],
+    ];
+    ariaSpots.forEach(([x, z, ry], i) => {
+      house(aria, x, z, ry, { warm: i % 2 === 0, car: [0xdad4c4, 0x8e9a89, 0x4c5352][i % 3] });
+    });
+    box(10, 0.06, 30, concrete, 30, 0.03, -30, { cast: false });
+    tree(18, -18, 0.85, aria, 1);
+    tree(58, -18, 0.8, aria, 1);
+    tree(30, -42, 1.0, aria, 0);
+    bench(32, -30, Math.PI / 2, aria);
+
+    const terra = zoneGroup("terra");
+    const terraSpots = [
+      [-52, -24, -0.12], [-38, -24, 0.06], [-24, -24, -0.08],
+      [-52, -37, Math.PI + 0.04], [-38, -37, Math.PI], [-24, -37, Math.PI - 0.1],
+    ];
+    terraSpots.forEach(([x, z, ry], i) => {
+      house(terra, x, z, ry, { w: 8.4, d: 7.6, warm: i % 2 === 1, car: [0x6b7b6a, 0xd6cfbf, 0x8a8f86][i % 3] });
+    });
+    box(10, 0.06, 30, concrete, -38, 0.03, -30, { cast: false });
+    tree(-58, -18, 0.9, terra, 1);
+    tree(-18, -18, 0.85, terra, 1);
+    tree(-38, -43, 1.05, terra, 0);
+    bench(-40, -30, -Math.PI / 2, terra);
+
+    /* ---------------- olympic pool ---------------- */
+    const poolZone = zoneGroup("pool");
+    const fairway = mat("fairway", { color: 0x86976a, roughness: 1 });
+    const putt = mat("putt", { color: 0x9fb47c, roughness: 1 });
+    const paintRed = mat("paintRed", { color: 0xa9503c, roughness: 0.7 });
+    const paintBlue = mat("paintBlue", { color: 0x4f7d7d, roughness: 0.7 });
+    const paintYellow = mat("paintYellow", { color: 0xc9a24d, roughness: 0.7 });
+
+    box(28, 0.06, 18, concrete, 30, 0.03, 6, { cast: false });
+    box(19.6, 0.12, 9.8, concreteDark, 30, 0.07, 6, { cast: false });
+    box(18.4, 0.5, 8.6, water, 30, 0.23, 6, { cast: false });
+    box(19.2, 0.24, 0.5, white, 30, 0.36, 1.6, { cast: false });
+    box(19.2, 0.24, 0.5, white, 30, 0.36, 10.4, { cast: false });
+    box(0.5, 0.24, 9.3, white, 20.9, 0.36, 6, { cast: false });
+    box(0.5, 0.24, 9.3, white, 39.1, 0.36, 6, { cast: false });
+    for (let i = 0; i < 5; i += 1) {
+      box(17.8, 0.02, 0.06, white, 30, 0.49, 2.5 + i * 1.45, { cast: false });
+    }
+    // lane numbers / starting blocks
+    for (let i = 0; i < 6; i += 1) {
+      box(0.8, 0.12, 0.5, concreteDark, 21.9, 0.55, 2.9 + i * 1.24, { cast: false });
+    }
+    // steps into the water
+    box(2.4, 0.5, 1.2, concreteDark, 30, 0.28, 1.5, { cast: false });
+
+    // clubhouse
+    box(15, 4.2, 7.4, wall, 30, 2.1, -1.6);
+    box(16.4, 0.28, 8.4, roof, 30, 4.35, -1.6);
+    box(12.8, 2.7, 0.08, glass, 30, 1.65, 2.1, { cast: false });
+    for (let i = 0; i < 5; i += 1) {
+      box(0.14, 3.9, 0.14, woodDark, 23.6 + i * 3.2, 2.0, 2.3, { cast: false });
+    }
+    box(7.4, 0.14, 3.4, wood, 30, 3.15, 3.8);
+    box(4.2, 2.6, 0.08, glass, 25.6, 1.55, 2.12, { cast: false });
+    box(2.2, 1.2, 0.08, dark, 34.2, 2.4, 2.12, { cast: false });
+
+    // loungers + umbrellas
+    for (let i = 0; i < 6; i += 1) {
+      lounger(22.4 + i * 3.1, 13.6, 0, poolZone);
+      if (i % 2 === 0) umbrella(22.4 + i * 3.1, 12.2, poolZone);
+    }
+    bench(17.2, 6, Math.PI / 2, poolZone);
+    bench(42.8, 6, -Math.PI / 2, poolZone);
+    palm(16.6, 13.8, 1.0, poolZone);
+    palm(43.4, 13.8, 1.0, poolZone);
+    palm(16.6, -1.4, 0.9, poolZone);
+    palm(43.4, -1.4, 0.9, poolZone);
+    box(9, 0.8, 0.6, hedge, 30, 0.4, 15.6, { cast: false });
+
+    /* ---------------- golf park ---------------- */
+    const golfZone = zoneGroup("golf");
+    box(92, 0.04, 32, fairway, 0, 0.02, -63, { cast: false });
+
+    const hill = (x, z, sx, sy, sz) => {
+      const m = add(new THREE.SphereGeometry(1, 22, 14), fairway, x, -sy * 0.28, z, {
+        cast: false,
+      });
+      m.scale.set(sx, sy, sz);
+      return m;
+    };
+    hill(-30, -66, 16, 3.4, 9);
+    hill(-8, -72, 13, 2.6, 8);
+    hill(16, -68, 18, 3.8, 9.5);
+    hill(36, -70, 12, 2.4, 7);
+
+    const greenCircle = (x, z, r) => {
+      const geo = new THREE.CircleGeometry(r, 40);
+      geos.push(geo);
+      const m = new THREE.Mesh(geo, putt);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.08, z);
+      m.receiveShadow = true;
+      golfZone.add(m);
+      return m;
+    };
+    const bunker = (x, z, r) => {
+      const geo = new THREE.CircleGeometry(r, 30);
+      geos.push(geo);
+      const m = new THREE.Mesh(geo, sand);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.09, z);
+      m.receiveShadow = true;
+      golfZone.add(m);
+      return m;
+    };
+    const flag = (x, z) => {
+      cyl(0.045, 0.045, 2.6, 6, white, x, 1.3, z, { parent: golfZone });
+      box(0.9, 0.42, 0.04, paintRed, x + 0.45, 2.36, z, { parent: golfZone });
+      const cup = cyl(0.18, 0.18, 0.05, 12, dark, x, 0.1, z, { parent: golfZone, cast: false });
+      return cup;
+    };
+
+    greenCircle(-30, -62, 4.2);
+    greenCircle(-4, -56, 3.4);
+    greenCircle(14, -68, 4.6);
+    greenCircle(34, -58, 3.8);
+    bunker(-24, -58, 2.2);
+    bunker(6, -66, 1.8);
+    bunker(28, -64, 2.4);
+    bunker(-38, -68, 1.7);
+    flag(-30, -62);
+    flag(-4, -56);
+    flag(14, -68);
+    flag(34, -58);
+
+    // winding path
+    for (let i = 0; i < 12; i += 1) {
+      box(2.2, 0.05, 2.2, concrete, -40 + i * 6.6, 0.04, -50 - (i % 2) * 4, {
+        cast: false,
+        ry: i % 2 ? 0.3 : -0.2,
+      });
+    }
+    // golf cart
+    const cart = new THREE.Group();
+    cart.position.set(22, 0, -52);
+    cart.rotation.y = -0.5;
+    golfZone.add(cart);
+    box(3.0, 0.7, 1.6, white, 0, 0.75, 0, { parent: cart });
+    box(2.4, 0.9, 1.55, white, -0.2, 1.5, 0, { parent: cart, cast: false });
+    box(3.2, 0.1, 1.8, roof, 0, 2.2, 0, { parent: cart });
+    [[-1, 0.8], [1, 0.8], [-1, -0.8], [1, -0.8]].forEach(([wx, wz]) => {
+      const w = cyl(0.3, 0.3, 0.2, 10, dark, wx, 0.3, wz, { parent: cart });
+      w.rotation.x = Math.PI / 2;
+    });
+    tree(-44, -52, 1.1, golfZone, 1);
+    tree(-16, -50, 0.95, golfZone, 0);
+    tree(10, -52, 1.05, golfZone, 1);
+    tree(42, -52, 1.1, golfZone, 0);
+    tree(-48, -76, 1.2, golfZone, 1);
+    tree(46, -78, 1.2, golfZone, 1);
+    bench(-20, -50, 0, golfZone);
+    bench(24, -50, 0, golfZone);
+
+    /* ---------------- running trail + lake ---------------- */
+    const trackZone = zoneGroup("track");
+    trackZone.position.set(13, 0, -2);
+    const ringGeo = new THREE.RingGeometry(10.0, 13.0, 80);
+    geos.push(ringGeo);
+    const ring = new THREE.Mesh(ringGeo, track);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(34, 0.06, 40);
+    ring.scale.set(1.6, 1.0, 1);
+    ring.receiveShadow = true;
+    trackZone.add(ring);
+
+    const lineGeo = new THREE.RingGeometry(12.82, 12.96, 80);
+    geos.push(lineGeo);
+    const line = new THREE.Mesh(lineGeo, white);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(34, 0.09, 40);
+    line.scale.set(1.6, 1.0, 1);
+    trackZone.add(line);
+
+    const lakeGeo = new THREE.CircleGeometry(9.4, 64);
+    geos.push(lakeGeo);
+    const lake = new THREE.Mesh(lakeGeo, water);
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.set(34, 0.04, 40);
+    lake.scale.set(1.6, 1.0, 1);
+    lake.receiveShadow = true;
+    trackZone.add(lake);
+
+    const islandGeo = new THREE.CircleGeometry(2.6, 32);
+    geos.push(islandGeo);
+    const island = new THREE.Mesh(islandGeo, green);
+    island.rotation.x = -Math.PI / 2;
+    island.position.set(34, 0.09, 40);
+    island.receiveShadow = true;
+    trackZone.add(island);
+    tree(34, 40, 1.1, trackZone, 1);
+
+    tree(14, 30, 0.9, trackZone, 0);
+    tree(54, 50, 1.0, trackZone, 1);
+    tree(12, 52, 0.95, trackZone, 1);
+    bench(34, 56.6, Math.PI, trackZone);    // hydration point
+    box(1.6, 0.9, 0.7, concreteDark, 52.8, 0.45, 40, { parent: trackZone });
+    box(1.2, 0.16, 0.5, metal, 52.8, 0.95, 40, { parent: trackZone, cast: false });
+    box(0.1, 1.4, 0.1, metal, 52.8, 1.6, 40, { parent: trackZone });
+
+    /* ---------------- playground ---------------- */
+    const playZone = zoneGroup("play");
+    playZone.position.set(8.5, 0, 3.5);
+    box(15, 0.06, 11, sand, 8, 0.03, 30, { cast: false });
+    // low timber border
+    box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { cast: false });
+    box(15.4, 0.3, 0.18, wood, 8, 0.15, 35.6, { cast: false });
+    box(0.18, 0.3, 11.2, wood, 0.3, 0.15, 30, { cast: false });
+    box(0.18, 0.3, 11.2, wood, 15.7, 0.15, 30, { cast: false });
+
+    // swing frame
+    const swing = new THREE.Group();
+    swing.position.set(4, 0, 32.5);
+    playZone.add(swing);
+    box(0.14, 4.2, 0.14, metal, -2.6, 2.1, 0, { parent: swing });
+    box(0.14, 4.2, 0.14, metal, 2.6, 2.1, 0, { parent: swing });
+    box(0.14, 4.2, 0.14, metal, -2.6, 2.1, 2.6, { parent: swing });
+    box(0.14, 4.2, 0.14, metal, 2.6, 2.1, 2.6, { parent: swing });
+    box(5.9, 0.16, 0.16, metal, 0, 4.15, 1.3, { parent: swing });
+    refs.swings = [];
+    for (let i = 0; i < 3; i += 1) {
+      const pivot = new THREE.Group();
+      pivot.position.set(-1.6 + i * 1.6, 4.05, 1.3);
+      swing.add(pivot);
+      cyl(0.02, 0.02, 1.5, 4, metal, -0.38, -0.75, 0, { parent: pivot, cast: false });
+      cyl(0.02, 0.02, 1.5, 4, metal, 0.38, -0.75, 0, { parent: pivot, cast: false });
+      box(0.95, 0.1, 0.5, i === 1 ? paintBlue : paintYellow, 0, -1.5, 0, { parent: pivot });
+      refs.swings.push({ pivot, phase: i * 1.7 });
+    }
+
+    // slide tower
+    box(2.3, 2.8, 2.3, wood, 12.4, 1.4, 33.4, { parent: playZone });
+    box(2.9, 0.14, 2.9, roof, 12.4, 2.95, 33.4, { parent: playZone });
+    box(0.08, 0.8, 0.08, metal, 11.4, 3.3, 32.4, { parent: playZone });
+    box(0.08, 0.8, 0.08, metal, 13.4, 3.3, 32.4, { parent: playZone });
+    box(0.08, 0.8, 0.08, metal, 11.4, 3.3, 34.4, { parent: playZone });
+    box(0.08, 0.8, 0.08, metal, 13.4, 3.3, 34.4, { parent: playZone });
+    box(2.9, 0.1, 2.9, paintRed, 12.4, 3.72, 33.4, { parent: playZone });
+    const slide = box(1.6, 0.14, 4.4, paintRed, 12.4, 1.55, 30.3, { parent: playZone, rx: -0.62 });
+    slide.position.y = 1.6;
+    for (let i = 0; i < 5; i += 1) {
+      box(1.5, 0.06, 0.08, metal, 11.3, 0.4 + i * 0.5, 34.9, { parent: playZone, cast: false });
+    }
+
+    // seesaw
+    box(0.3, 0.7, 0.3, metal, 6.2, 0.35, 28.6, { parent: playZone });
+    box(3.4, 0.18, 0.4, paintBlue, 6.2, 0.72, 28.6, { parent: playZone, rz: 0.12 });
+    // spring riders
+    [[11.2, 27.2, paintYellow], [13.4, 27.6, paintRed]].forEach(([x, z, m]) => {
+      cyl(0.1, 0.12, 0.5, 6, metal, x, 0.25, z, { parent: playZone });
+      ball(0.42, m, x, 0.75, z, { parent: playZone, detail: 0 });
+    });
+    // benches for parents
+    bench(5.2, 37, Math.PI, playZone);
+    bench(11.2, 37, Math.PI, playZone);
+    tree(16.4, 37.4, 0.9, playZone, 1);
+
+    /* ---------------- perimeter greenery ---------------- */
+    for (let x = -66; x <= 66; x += 13) {
+      tree(x + (x % 2) * 2, 63 + (x % 3) * 2, 0.9 + (Math.abs(x) % 4) * 0.08, root, x % 2 ? 1 : 0);
+      if (Math.abs(x) > 14) tree(x, -80 + (x % 4), 0.95 + (Math.abs(x) % 5) * 0.06, root, 1);
+    }
+    for (let z = -72; z <= 52; z += 15) {
+      tree(-66 + (z % 3), z, 0.9, root, 0);
+      tree(66 - (z % 3), z, 0.9, root, 1);
+    }
+
+    /* ---------------- register zone meshes ---------------- */
+    Object.entries(zones).forEach(([id, g]) => {
+      g.traverse((o) => {
+        if (o.isMesh) {
+          o.userData.zone = id;
+          pickables.push(o);
+        }
+      });
+    });
+
+    /* ---------------- batch static geometry ----------------
+       Every zone is a stack of thousands of tiny boxes. Merge them
+       per material so the renderer submits far fewer draw calls.
+       Animated props (swings) and transparent materials stay as-is. */
+    root.updateMatrixWorld(true);
+
+    const zoneOf = new Map();
+    Object.entries(zones).forEach(([id, group]) => {
+      group.traverse((o) => {
+        if (o.isMesh) zoneOf.set(o, id);
+      });
+    });
+
+    const animated = new Set();
+    if (refs.swings) refs.swings.forEach((s) => s.pivot.traverse((o) => animated.add(o)));
+
+    const buckets = new Map();
+    root.traverse((o) => {
+      if (!o.isMesh || animated.has(o)) return;
+      const material = o.material;
+      if (!material || Array.isArray(material)) return;
+      if (material.transparent || material.isMeshBasicMaterial) return;
+
+      const zid = zoneOf.get(o) || "root";
+      const key = `${zid}|${material.uuid}|${o.castShadow ? 1 : 0}|${o.receiveShadow ? 1 : 0}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = { zid, material, cast: o.castShadow, receive: o.receiveShadow, meshes: [], geos: [] };
+        buckets.set(key, bucket);
+      }
+
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      geo.applyMatrix4(o.matrixWorld);
+      bucket.meshes.push(o);
+      bucket.geos.push(geo);
+    });
+
+    buckets.forEach((bucket) => {
+      if (bucket.meshes.length < 2) {
+        bucket.geos.forEach((g) => g.dispose());
+        return;
+      }
+
+      const geometry = mergeGeometries(bucket.geos, false);
+      bucket.geos.forEach((g) => g.dispose());
+      if (!geometry) return;
+
+      const mesh = new THREE.Mesh(geometry, bucket.material);
+      mesh.castShadow = bucket.cast;
+      mesh.receiveShadow = bucket.receive;
+      if (bucket.zid !== "root") mesh.userData.zone = bucket.zid;
+      root.add(mesh);
+      geos.push(geometry);
+
+      bucket.meshes.forEach((m) => m.removeFromParent());
+    });
+
+    pickables.length = 0;
+    root.traverse((o) => {
+      if (o.isMesh && o.userData.zone) pickables.push(o);
+    });
+
+    return {
+      root,
+      zones,
+      pickables,
+      refs,
+      geos,
+      mats,
+      zoneGroup,
+      add,
+      box,
+      cyl,
+      ball,
+      mat,
+      input: {
+        concrete,
+        concreteDark,
+        wall,
+        wallWarm,
+        wood,
+        woodDark,
+        roof,
+        dark,
+        green,
+        greenDark,
+        hedge,
+        sand,
+        track,
+        metal,
+        white,
+        glass,
+        water,
+        lampGlass,
+        grass,
+        asphalt,
+      },
+    };
+  }

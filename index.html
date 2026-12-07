@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <meta
+      name="description"
+      content="Haven Township — perumahan premium 42 hektar di BSD. Kost terkelola, ruko signature, dua cluster hunian, kolam olimpiade, golf park, dan taman lari. Jelajahi masterplan 3D interaktif."
+    />
+    <title>Haven Township — Satu Kawasan, Seluruh Hidup</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="loading">
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="cursor" aria-hidden="true">
+      <span class="cursor__dot"></span>
+      <span class="cursor__ring"></span>
+    </div>
+
+    <div class="loader" id="loader">
+      <div class="loader__mark">H</div>
+      <p>Menyiapkan kawasan…</p>
+    </div>
+
+    <header class="nav" id="nav">
+      <div class="nav__inner">
+        <a class="brand" href="#masterplan" aria-label="Haven Township">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span>Haven<em>.</em></span>
+          <span class="brand__sub">Township</span>
+        </a>
+
+        <nav class="nav__links" id="navLinks" aria-label="Navigasi utama">
+          <a href="#masterplan">Masterplan</a>
+          <a href="#hunian">Hunian</a>
+          <a href="#fasilitas">Fasilitas</a>
+          <a href="#lokasi">Lokasi</a>
+          <a class="btn btn--sm btn--dark" href="#kontak" data-magnetic>Jadwalkan survei</a>
+        </nav>
+
+        <button
+          class="nav__toggle"
+          id="navToggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="navLinks"
+          aria-label="Buka menu"
+        >
+          <span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================= MASTERPLAN HERO ================= -->
+      <section class="hero" id="masterplan">
+        <canvas id="town-canvas" aria-label="Masterplan 3D Haven Township yang bisa diputar dan diklik"></canvas>
+        <div class="hero__veil" aria-hidden="true"></div>
+
+        <div class="hero__copy">
+          <p class="eyebrow" data-reveal>
+            <span class="dot" aria-hidden="true"></span> Haven Township · BSD, Tangerang
+          </p>
+          <h1 data-reveal style="--d: 0.06s">
+            Satu kawasan,<br />
+            <em>seluruh hidup.</em>
+          </h1>
+          <p class="hero__lede" data-reveal style="--d: 0.14s">
+            Perumahan premium 42 hektar dengan kost terkelola, ruko signature,
+            dua cluster hunian, dan fasilitas resort yang hidup setiap hari.
+          </p>
+          <div class="hero__actions" data-reveal style="--d: 0.22s">
+            <a class="btn btn--dark" href="#hunian" data-magnetic>
+              Lihat tipe hunian
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <a class="btn btn--ghost" href="#kontak" data-magnetic>Jadwalkan survei</a>
+          </div>
+          <dl class="stats" data-reveal style="--d: 0.3s">
+            <div><dt>Kawasan</dt><dd><span data-count="42">0</span> ha</dd></div>
+            <div><dt>Unit</dt><dd><span data-count="1208">0</span></dd></div>
+            <div><dt>Fasilitas</dt><dd><span data-count="8">0</span></dd></div>
+          </dl>
+        </div>
+
+        <div class="hero__badge" data-reveal style="--d: 0.38s">
+          <span class="hero__badge-dot" aria-hidden="true"></span>
+          Masterplan interaktif
+          <span>01 — 08</span>
+        </div>
+
+        <div class="markers" id="markers" aria-label="Titik kawasan">
+          <button class="marker" data-marker="kost" type="button" aria-label="Cozy Kost">
+            <span class="marker__dot">01</span><span class="marker__label">Cozy Kost</span>
+          </button>
+          <button class="marker" data-marker="ruko" type="button" aria-label="Ruko Signature">
+            <span class="marker__dot">02</span><span class="marker__label">Ruko Signature</span>
+          </button>
+          <button class="marker" data-marker="aria" type="button" aria-label="Cluster Aria">
+            <span class="marker__dot">03</span><span class="marker__label">Cluster Aria</span>
+          </button>
+          <button class="marker" data-marker="terra" type="button" aria-label="Cluster Terra">
+            <span class="marker__dot">04</span><span class="marker__label">Cluster Terra</span>
+          </button>
+          <button class="marker" data-marker="pool" type="button" aria-label="Olympic Pool">
+            <span class="marker__dot">05</span><span class="marker__label">Olympic Pool</span>
+          </button>
+          <button class="marker" data-marker="golf" type="button" aria-label="Golf Park">
+            <span class="marker__dot">06</span><span class="marker__label">Golf Park</span>
+          </button>
+          <button class="marker" data-marker="track" type="button" aria-label="Running Trail">
+            <span class="marker__dot">07</span><span class="marker__label">Running Trail</span>
+          </button>
+          <button class="marker" data-marker="play" type="button" aria-label="Playground">
+            <span class="marker__dot">08</span><span class="marker__label">Playground</span>
+          </button>
+        </div>
+
+        <div class="mood" role="group" aria-label="Pencahayaan masterplan">
+          <button type="button" data-mood="day" aria-pressed="true">Siang</button>
+          <button type="button" data-mood="dusk" aria-pressed="false">Sore</button>
+        </div>
+
+        <div class="map-tools" aria-label="Kontrol masterplan">
+          <button type="button" data-zoom="in" aria-label="Perbesar">+</button>
+          <button type="button" data-zoom="out" aria-label="Perkecil">−</button>
+          <button type="button" data-reset aria-label="Kembali ke overview">↺</button>
+        </div>
+
+        <aside class="zone-panel" id="zonePanel" aria-hidden="true" aria-label="Detail kawasan">
+          <button class="zone-panel__close" id="panelClose" type="button" aria-label="Tutup detail">×</button>
+          <p class="zone-panel__index" id="panelIndex">01 · Hunian sewa</p>
+          <h2 class="zone-panel__title" id="panelTitle">Cozy Kost</h2>
+          <p class="zone-panel__desc" id="panelDesc"></p>
+          <dl class="zone-panel__stats" id="panelStats"></dl>
+          <div class="zone-panel__actions">
+            <a class="btn btn--dark btn--sm" href="#kontak" id="panelCta" data-magnetic>
+              Tanya unit
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <button class="linkbtn" id="panelReset" type="button">Kembali ke overview</button>
+          </div>
+        </aside>
+
+        <p class="hero__hint">
+          <span class="hero__hint-dot" aria-hidden="true"></span>
+          Tarik untuk memutar · Klik kawasan untuk fokus
+        </p>
+
+        <div class="zone-dock" id="zoneDock" aria-label="Pilih kawasan">
+          <button type="button" data-zone="kost"><span>01</span>Cozy Kost</button>
+          <button type="button" data-zone="ruko"><span>02</span>Ruko</button>
+          <button type="button" data-zone="aria"><span>03</span>Aria</button>
+          <button type="button" data-zone="terra"><span>04</span>Terra</button>
+          <button type="button" data-zone="pool"><span>05</span>Pool</button>
+          <button type="button" data-zone="golf"><span>06</span>Golf</button>
+          <button type="button" data-zone="track"><span>07</span>Trail</button>
+          <button type="button" data-zone="play"><span>08</span>Play</button>
+        </div>
+
+        <div class="zone-tip" id="zoneTip" aria-hidden="true"></div>
+      </section>
+
+      <!-- ================= INTRO ================= -->
+      <section class="intro">
+        <div class="wrap intro__grid">
+          <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span> Tentang kawasan</p>
+          <h2 data-reveal style="--d: 0.05s">
+            Bukan sekadar perumahan. Sebuah kawasan yang <em>dirancang untuk hidup</em>.
+          </h2>
+          <p class="intro__lede" data-reveal style="--d: 0.12s">
+            Haven Township tumbuh di atas 42 hektar lahan hijau di BSD. Semua yang
+            kamu butuhkan — tempat tinggal, tempat usaha, ruang bergerak, dan air
+            untuk pulang — berada dalam jarak jalan kaki.
+          </p>
+          <ul class="intro__facts" data-reveal style="--d: 0.18s">
+            <li><strong>42 ha</strong><span>Kawasan terencana</span></li>
+            <li><strong>1.208</strong><span>Unit hunian &amp; komersial</span></li>
+            <li><strong>38%</strong><span>Ruang terbuka hijau</span></li>
+            <li><strong>2028</strong><span>Serah terima tahap satu</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= HUNIAN ================= -->
+      <section class="section" id="hunian">
+        <div class="wrap section__head">
+          <div>
+            <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span> Hunian &amp; komersial</p>
+            <h2 data-reveal style="--d: 0.05s">Empat cara untuk <em>tinggal di sini</em>.</h2>
+          </div>
+          <p class="section__lede" data-reveal style="--d: 0.12s">
+            Dari kost terkelola untuk profesional muda, ruko di boulevard utama,
+            sampai rumah tapak untuk keluarga yang tumbuh.
+          </p>
+        </div>
+
+        <div class="products wrap">
+          <article class="product" data-reveal>
+            <button class="product__media" data-zone="kost" type="button" aria-label="Lihat Cozy Kost di masterplan">
+              <span class="product__tag">Hunian sewa</span>
+              <svg viewBox="0 0 640 480" role="img" aria-label="Ilustrasi Cozy Kost tiga lantai dengan courtyard">
+                <defs>
+                  <linearGradient id="pa-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#dfe6dd" /><stop offset="1" stop-color="#eef0e4" />
+                  </linearGradient>
+                  <linearGradient id="pa-wall" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#f6f2e8" /><stop offset="1" stop-color="#e7dfce" />
+                  </linearGradient>
+                </defs>
+                <rect width="640" height="480" fill="url(#pa-sky)" />
+                <circle cx="500" cy="96" r="52" fill="#fff8e6" opacity=".8" />
+                <rect x="0" y="360" width="640" height="120" fill="#7d8d64" />
+                <rect x="96" y="152" width="300" height="214" fill="url(#pa-wall)" />
+                <rect x="86" y="142" width="320" height="14" fill="#33352f" />
+                <rect x="200" y="96" width="196" height="60" fill="#e9e2d3" />
+                <rect x="190" y="88" width="214" height="12" fill="#33352f" />
+                <g fill="#9fbcb5" opacity=".7">
+                  <rect x="116" y="176" width="54" height="38" /><rect x="186" y="176" width="54" height="38" />
+                  <rect x="256" y="176" width="54" height="38" /><rect x="326" y="176" width="50" height="38" />
+                  <rect x="116" y="242" width="54" height="38" /><rect x="186" y="242" width="54" height="38" />
+                  <rect x="256" y="242" width="54" height="38" /><rect x="326" y="242" width="50" height="38" />
+                </g>
+                <g fill="#b07a4f">
+                  <rect x="112" y="222" width="268" height="6" /><rect x="112" y="288" width="268" height="6" />
+                </g>
+                <rect x="226" y="312" width="52" height="54" fill="#6c4730" />
+                <rect x="300" y="312" width="96" height="54" fill="#d8d2c4" />
+                <g fill="#4f6440">
+                  <rect x="452" y="300" width="8" height="64" />
+                  <circle cx="456" cy="292" r="34" /><circle cx="428" cy="308" r="22" /><circle cx="484" cy="310" r="20" />
+                </g>
+                <rect x="530" y="320" width="52" height="44" fill="#b07a4f" opacity=".55" />
+                <rect width="640" height="480" fill="#1b1712" opacity=".03" />
+              </svg>
+              <span class="product__hint">Lihat di masterplan <span aria-hidden="true">↗</span></span>
+            </button>
+            <div class="product__body">
+              <div class="product__top">
+                <div><p class="product__eyebrow">01 · Hunian sewa</p><h3>Cozy Kost</h3></div>
+                <p class="product__price">Rp 3,4 jt<span>/bln</span></p>
+              </div>
+              <p class="product__desc">Kost premium terkelola dengan kamar mandi dalam, dapur bersama, dan courtyard hijau.</p>
+              <ul class="product__specs"><li>120 unit</li><li>24–32 m²</li><li>Siap huni</li></ul>
+            </div>
+          </article>
+
+          <article class="product" data-reveal style="--d: 0.06s">
+            <button class="product__media" data-zone="ruko" type="button" aria-label="Lihat Ruko Signature di masterplan">
+              <span class="product__tag">Komersial</span>
+              <svg viewBox="0 0 640 480" role="img" aria-label="Ilustrasi deretan ruko di boulevard">
+                <defs>
+                  <linearGradient id="pr-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#e6e2d6" /><stop offset="1" stop-color="#f2ede1" />
+                  </linearGradient>
+                </defs>
+                <rect width="640" height="480" fill="url(#pr-sky)" />
+                <rect x="0" y="356" width="640" height="124" fill="#8b9472" />
+                <rect x="0" y="344" width="640" height="24" fill="#4d4f48" />
+                <g>
+                  <rect x="70" y="150" width="150" height="206" fill="#f4efe3" />
+                  <rect x="220" y="132" width="160" height="224" fill="#e9e1d0" />
+                  <rect x="380" y="150" width="150" height="206" fill="#f4efe3" />
+                  <rect x="60" y="140" width="170" height="14" fill="#33352f" />
+                  <rect x="210" y="122" width="180" height="14" fill="#33352f" />
+                  <rect x="370" y="140" width="170" height="14" fill="#33352f" />
+                </g>
+                <g fill="#9fbcb5" opacity=".75">
+                  <rect x="88" y="172" width="52" height="60" /><rect x="152" y="172" width="52" height="60" />
+                  <rect x="240" y="154" width="56" height="60" /><rect x="306" y="154" width="56" height="60" />
+                  <rect x="398" y="172" width="52" height="60" /><rect x="462" y="172" width="52" height="60" />
+                </g>
+                <g>
+                  <rect x="70" y="272" width="150" height="84" fill="#8a6a4d" />
+                  <rect x="220" y="272" width="160" height="84" fill="#6b7c6d" />
+                  <rect x="380" y="272" width="150" height="84" fill="#9a5f46" />
+                </g>
+                <g fill="#f6f2e8">
+                  <rect x="88" y="248" width="110" height="16" /><rect x="238" y="248" width="120" height="16" />
+                  <rect x="398" y="248" width="110" height="16" />
+                </g>
+                <g fill="#fff6e2" opacity=".75">
+                  <rect x="92" y="292" width="106" height="46" /><rect x="242" y="292" width="116" height="46" />
+                  <rect x="402" y="292" width="106" height="46" />
+                </g>
+                <g fill="#4f6440">
+                  <rect x="558" y="300" width="7" height="56" /><circle cx="562" cy="292" r="30" />
+                  <circle cx="540" cy="310" r="18" /><circle cx="586" cy="312" r="17" />
+                </g>
+                <rect width="640" height="480" fill="#1b1712" opacity=".03" />
+              </svg>
+              <span class="product__hint">Lihat di masterplan <span aria-hidden="true">↗</span></span>
+            </button>
+            <div class="product__body">
+              <div class="product__top">
+                <div><p class="product__eyebrow">02 · Komersial</p><h3>Ruko Signature</h3></div>
+                <p class="product__price">Rp 2,1 M<span>/unit</span></p>
+              </div>
+              <p class="product__desc">Tiga lantai di boulevard utama, fasad kaca, plafon tinggi, parkir di depan unit.</p>
+              <ul class="product__specs"><li>24 unit</li><li>4,5 × 18 m</li><li>SHM</li></ul>
+            </div>
+          </article>
+
+          <article class="product" data-reveal style="--d: 0.12s">
+            <button class="product__media" data-zone="aria" type="button" aria-label="Lihat Cluster Aria di masterplan">
+              <span class="product__tag">Rumah tapak</span>
+              <svg viewBox="0 0 640 480" role="img" aria-label="Ilustrasi rumah modern Cluster Aria dengan carport">
+                <defs>
+                  <linearGradient id="pc-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#dde5df" /><stop offset="1" stop-color="#eef1e5" />
+                  </linearGradient>
+                  <linearGradient id="pc-lawn" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#87976d" /><stop offset="1" stop-color="#6a7c54" />
+                  </linearGradient>
+                </defs>
+                <rect width="640" height="480" fill="url(#pc-sky)" />
+                <circle cx="132" cy="98" r="48" fill="#fff8e6" opacity=".75" />
+                <rect x="0" y="340" width="640" height="140" fill="url(#pc-lawn)" />
+                <rect x="150" y="188" width="330" height="158" fill="#f5f1e6" />
+                <rect x="140" y="178" width="350" height="16" fill="#33352f" />
+                <rect x="290" y="128" width="220" height="78" fill="#ece5d6" />
+                <rect x="280" y="118" width="240" height="14" fill="#33352f" />
+                <rect x="176" y="214" width="120" height="104" fill="#9fbcb5" opacity=".65" />
+                <rect x="316" y="214" width="136" height="104" fill="#9fbcb5" opacity=".5" />
+                <g stroke="#33352f" stroke-width="5">
+                  <line x1="296" y1="214" x2="296" y2="346" /><line x1="316" y1="214" x2="316" y2="346" />
+                </g>
+                <rect x="420" y="176" width="196" height="10" fill="#33352f" />
+                <rect x="424" y="186" width="8" height="160" fill="#4e5148" />
+                <rect x="604" y="186" width="8" height="160" fill="#4e5148" />
+                <rect x="468" y="284" width="102" height="54" rx="8" fill="#dad4c4" />
+                <rect x="476" y="264" width="86" height="30" rx="8" fill="#c9c3b4" />
+                <g fill="#4f6440">
+                  <rect x="90" y="286" width="9" height="74" /><circle cx="94" cy="278" r="36" />
+                  <circle cx="70" cy="296" r="22" /><circle cx="118" cy="298" r="20" />
+                </g>
+                <g fill="#b07a4f">
+                  <rect x="150" y="346" width="330" height="12" />
+                  <rect x="176" y="358" width="278" height="8" opacity=".7" />
+                </g>
+                <rect width="640" height="480" fill="#1b1712" opacity=".03" />
+              </svg>
+              <span class="product__hint">Lihat di masterplan <span aria-hidden="true">↗</span></span>
+            </button>
+            <div class="product__body">
+              <div class="product__top">
+                <div><p class="product__eyebrow">03 · Rumah tapak</p><h3>Cluster Aria</h3></div>
+                <p class="product__price">Rp 4,8 M<span>/unit</span></p>
+              </div>
+              <p class="product__desc">Rumah modern tropis 36 unit dengan taman privat dan carport dua mobil.</p>
+              <ul class="product__specs"><li>36 rumah</li><li>160–220 m²</li><li>2 lantai</li></ul>
+            </div>
+          </article>
+
+          <article class="product" data-reveal style="--d: 0.18s">
+            <button class="product__media" data-zone="terra" type="button" aria-label="Lihat Cluster Terra di masterplan">
+              <span class="product__tag">Rumah tapak</span>
+              <svg viewBox="0 0 640 480" role="img" aria-label="Ilustrasi Cluster Terra dengan halaman luas">
+                <defs>
+                  <linearGradient id="pd-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#e3e6d6" /><stop offset="1" stop-color="#f1efe0" />
+                  </linearGradient>
+                  <linearGradient id="pd-lawn" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#8b9b70" /><stop offset="1" stop-color="#6f815a" />
+                  </linearGradient>
+                </defs>
+                <rect width="640" height="480" fill="url(#pd-sky)" />
+                <circle cx="506" cy="92" r="54" fill="#fff8e6" opacity=".8" />
+                <rect x="0" y="330" width="640" height="150" fill="url(#pd-lawn)" />
+                <path d="M0 330 Q160 300 320 330 T640 318 V480 H0Z" fill="#7b8e63" opacity=".7" />
+                <rect x="120" y="202" width="270" height="140" fill="#f4eee1" />
+                <rect x="110" y="192" width="290" height="14" fill="#33352f" />
+                <rect x="214" y="140" width="230" height="64" fill="#e8dfcd" />
+                <rect x="204" y="130" width="250" height="12" fill="#33352f" />
+                <rect x="142" y="226" width="96" height="88" fill="#9fbcb5" opacity=".6" />
+                <rect x="252" y="226" width="110" height="88" fill="#9fbcb5" opacity=".45" />
+                <rect x="240" y="314" width="46" height="28" fill="#6c4730" />
+                <rect x="356" y="318" width="32" height="24" fill="#b07a4f" opacity=".6" />
+                <g fill="#4f6440">
+                  <rect x="440" y="238" width="10" height="112" /><circle cx="445" cy="228" r="46" />
+                  <circle cx="410" cy="252" r="30" /><circle cx="480" cy="254" r="28" />
+                  <rect x="540" y="276" width="8" height="88" /><circle cx="544" cy="266" r="34" />
+                </g>
+                <g fill="#b07a4f">
+                  <rect x="120" y="342" width="270" height="10" />
+                </g>
+                <g fill="#d9d3c5">
+                  <rect x="222" y="352" width="66" height="7" /><rect x="240" y="366" width="40" height="6" />
+                </g>
+                <rect width="640" height="480" fill="#1b1712" opacity=".03" />
+              </svg>
+              <span class="product__hint">Lihat di masterplan <span aria-hidden="true">↗</span></span>
+            </button>
+            <div class="product__body">
+              <div class="product__top">
+                <div><p class="product__eyebrow">04 · Rumah tapak</p><h3>Cluster Terra</h3></div>
+                <p class="product__price">Rp 6,2 M<span>/unit</span></p>
+              </div>
+              <p class="product__desc">Halaman lebih luas, akses langsung ke taman lari, didesain untuk keluarga yang tumbuh.</p>
+              <ul class="product__specs"><li>28 rumah</li><li>200–280 m²</li><li>2 lantai</li></ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= FASILITAS ================= -->
+      <section class="section section--facilities" id="fasilitas">
+        <div class="wrap section__head">
+          <div>
+            <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span> Fasilitas kawasan</p>
+            <h2 data-reveal style="--d: 0.05s">Fasilitas yang <em>benar-benar dipakai</em>.</h2>
+          </div>
+          <p class="section__lede" data-reveal style="--d: 0.12s">
+            Bukan daftar panjang yang tidak terawat. Empat fasilitas utama, dikelola
+            tim kawasan, terbuka untuk semua warga.
+          </p>
+        </div>
+
+        <div class="wrap facility-list">
+          <button class="facility" data-zone="pool" type="button" data-reveal>
+            <span class="facility__num">05</span>
+            <span class="facility__name">Olympic Pool</span>
+            <span class="facility__desc">Kolam 25 meter, enam lintasan, dek kayu, dan clubhouse.</span>
+            <span class="facility__meta">06.00–21.00</span>
+            <span class="facility__arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="facility" data-zone="golf" type="button" data-reveal style="--d: 0.05s">
+            <span class="facility__num">06</span>
+            <span class="facility__name">Golf Park</span>
+            <span class="facility__desc">Driving range dan putting green sembilan hole mini.</span>
+            <span class="facility__meta">3,2 ha</span>
+            <span class="facility__arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="facility" data-zone="track" type="button" data-reveal style="--d: 0.1s">
+            <span class="facility__num">07</span>
+            <span class="facility__name">Running Trail</span>
+            <span class="facility__desc">Jalur 1,2 km mengelilingi danau, lampu taman, titik hidrasi.</span>
+            <span class="facility__meta">1,2 km</span>
+            <span class="facility__arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="facility" data-zone="play" type="button" data-reveal style="--d: 0.15s">
+            <span class="facility__num">08</span>
+            <span class="facility__name">Playground</span>
+            <span class="facility__desc">Ayunan, panjat tali, taman pasir, dan bangku untuk orang tua.</span>
+            <span class="facility__meta">1.400 m²</span>
+            <span class="facility__arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= LOKASI ================= -->
+      <section class="section" id="lokasi">
+        <div class="wrap location">
+          <div class="location__copy">
+            <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span> Lokasi</p>
+            <h2 data-reveal style="--d: 0.06s">Dekat dengan <em>semuanya</em>.</h2>
+            <p class="section__lede" data-reveal style="--d: 0.12s">
+              Di BSD, akses adalah kemewahan sehari-hari. Tol, stasiun, sekolah,
+              dan pusat belanja — semuanya dalam hitungan menit.
+            </p>
+            <ul class="access" data-reveal style="--d: 0.18s">
+              <li><span>Tol BSD / Kunciran</span><span>4 menit</span></li>
+              <li><span>Stasiun Rawa Buntu</span><span>9 menit</span></li>
+              <li><span>AEON Mall BSD</span><span>7 menit</span></li>
+              <li><span>Indonesia Convention Exhibition</span><span>12 menit</span></li>
+              <li><span>Bandara Soekarno-Hatta</span><span>35 menit</span></li>
+            </ul>
+          </div>
+
+          <div class="location__map" data-reveal style="--d: 0.14s" aria-hidden="true">
+            <svg viewBox="0 0 520 460" role="img" aria-label="Peta akses Haven Township">
+              <rect width="520" height="460" rx="24" fill="#e9e5d8" />
+              <g stroke="#d4cec0" stroke-width="1.5" fill="none">
+                <path d="M-20 90 H540" /><path d="M-20 190 H540" /><path d="M-20 290 H540" />
+                <path d="M80 -20 V480" /><path d="M200 -20 V480" /><path d="M330 -20 V480" /><path d="M450 -20 V480" />
+                <path d="M-20 380 Q120 330 260 360 T540 330" />
+              </g>
+              <path d="M-10 250 Q140 210 260 245 T530 210" stroke="#b08752" stroke-width="10" fill="none" opacity=".55" />
+              <path d="M120 480 Q160 330 260 250 T420 -10" stroke="#9aa48b" stroke-width="7" fill="none" opacity=".5" />
+              <circle cx="260" cy="240" r="88" fill="#3f5a45" opacity=".08" />
+              <circle cx="260" cy="240" r="56" fill="#3f5a45" opacity=".1" />
+              <circle cx="260" cy="240" r="9" fill="#3f5a45" />
+              <circle cx="260" cy="240" r="18" fill="none" stroke="#3f5a45" stroke-width="1.5" opacity=".5" />
+              <g font-family="Inter, sans-serif" font-size="11" fill="#4b4e46" letter-spacing="1.5">
+                <text x="272" y="232" font-weight="600">HAVEN TOWNSHIP</text>
+                <text x="272" y="248" opacity=".7">BSD · 42 ha</text>
+              </g>
+              <g font-family="Inter, sans-serif" font-size="10" fill="#6d7066" letter-spacing="1">
+                <text x="70" y="205">TOL BSD</text>
+                <text x="350" y="120">AEON MALL</text>
+                <text x="180" y="330">STASIUN RAWA BUNTU</text>
+                <text x="355" y="405">ICE</text>
+              </g>
+              <g fill="#b08752">
+                <circle cx="160" cy="232" r="5" /><circle cx="372" cy="128" r="5" />
+                <circle cx="232" cy="322" r="5" /><circle cx="386" cy="402" r="5" />
+              </g>
+              <g stroke="#3f5a45" stroke-width="1.2" opacity=".35">
+                <path d="M260 240 L160 232" /><path d="M260 240 L372 128" />
+                <path d="M260 240 L232 322" /><path d="M260 240 L386 402" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= KONTAK ================= -->
+      <section class="section" id="kontak">
+        <div class="cta wrap" data-reveal>
+          <div class="cta__copy">
+            <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Marketing gallery</p>
+            <h2>Mari lihat <em>kawasan ini</em> dari dekat.</h2>
+            <p class="cta__lede">
+              Tim kami mengantar langsung ke lokasi, menunjukkan unit contoh, dan
+              menjelaskan skema pembayaran tanpa tekanan.
+            </p>
+            <p class="cta__note">Atau WhatsApp: <a href="https://wa.me/6281200000000">0812 0000 0000</a></p>
+            <ul class="cta__hours">
+              <li><span>Senin–Jumat</span><span>09.00–18.00</span></li>
+              <li><span>Sabtu–Minggu</span><span>09.00–20.00</span></li>
+            </ul>
+          </div>
+
+          <form class="form" id="contactForm" novalidate>
+            <label>
+              <span>Nama</span>
+              <input type="text" name="name" placeholder="Nama lengkap" required autocomplete="name" />
+            </label>
+            <label>
+              <span>WhatsApp / Email</span>
+              <input type="text" name="contact" placeholder="0812… atau nama@email.com" required />
+            </label>
+            <label>
+              <span>Minat</span>
+              <select name="interest" id="interest">
+                <option value="Cozy Kost">Cozy Kost — hunian sewa</option>
+                <option value="Ruko Signature">Ruko Signature — komersial</option>
+                <option value="Cluster Aria">Cluster Aria — rumah tapak</option>
+                <option value="Cluster Terra">Cluster Terra — rumah tapak</option>
+                <option value="Investasi">Investasi / lainnya</option>
+              </select>
+            </label>
+            <label>
+              <span>Catatan</span>
+              <textarea name="message" rows="2" placeholder="Contoh: ingin survei akhir pekan, budget 5 M…"></textarea>
+            </label>
+            <button class="btn btn--light" type="submit" data-magnetic>
+              Kirim permintaan
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+            <p class="form__status" id="formStatus" role="status"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer__inner">
+        <a class="brand" href="#masterplan" aria-label="Haven Township">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span>Haven<em>.</em></span>
+          <span class="brand__sub">Township</span>
+        </a>
+        <p>© <span id="year">2026</span> Haven Township. Satu kawasan, seluruh hidup.</p>
+        <ul class="footer__links">
+          <li><a href="#masterplan">Masterplan</a></li>
+          <li><a href="#hunian">Hunian</a></li>
+          <li><a href="#fasilitas">Fasilitas</a></li>
+          <li><a href="#kontak">Kontak</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
