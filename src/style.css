@@ -547,7 +547,8 @@ h2 em {
 .hero__hint {
   position: absolute;
   z-index: 5;
-  left: max(24px, calc((100vw - 1360px) / 2));
+  left: 50%;
+  transform: translateX(-50%);
   bottom: 30px;
   display: inline-flex;
   align-items: center;
@@ -1572,7 +1573,7 @@ h2 em {
     left: auto;
     transform: none;
     width: 100%;
-    padding: 30px 20px 0;
+    padding: 30px 20px 34px;
     margin-top: -8px;
   }
 
