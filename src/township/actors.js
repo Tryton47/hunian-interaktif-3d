@@ -206,10 +206,10 @@ export function createActors({ root, refs }) {
     1.15,
     { shirt: 0x46605e, pants: 0x3e423c, scale: 0.96 },
   );
-  // pool deck stroll
+  // pool deck stroll along the north walkway between clubhouse and pool
   walker(
     [
-      [22, 12.4], [38, 12.4], [38, 14.2], [22, 14.2],
+      [21, 3.0], [39, 3.0], [39, 3.9], [21, 3.9],
     ],
     0.85,
     { shirt: 0xd9b08c, pants: 0x4b5450, scale: 0.95 },

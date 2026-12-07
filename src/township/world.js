@@ -513,7 +513,8 @@ export function createWorld() {
     ariaSpots.forEach(([x, z, ry], i) => {
       house(aria, x, z, ry, { warm: i % 2 === 0, car: [0xdad4c4, 0x8e9a89, 0x4c5352][i % 3] });
     });
-    box(10, 0.06, 30, concrete, 30, 0.03, -30, { cast: false });
+    // internal lane between the two rows of houses
+    box(40, 0.06, 5, concrete, 38, 0.03, -30.5, { cast: false });
     tree(18, -18, 0.85, aria, 1);
     tree(58, -18, 0.8, aria, 1);
     tree(30, -42, 1.0, aria, 0);
@@ -527,7 +528,8 @@ export function createWorld() {
     terraSpots.forEach(([x, z, ry], i) => {
       house(terra, x, z, ry, { w: 8.4, d: 7.6, warm: i % 2 === 1, car: [0x6b7b6a, 0xd6cfbf, 0x8a8f86][i % 3] });
     });
-    box(10, 0.06, 30, concrete, -38, 0.03, -30, { cast: false });
+    // internal lane between the two rows of houses
+    box(40, 0.06, 5, concrete, -38, 0.03, -30.5, { cast: false });
     tree(-58, -18, 0.9, terra, 1);
     tree(-18, -18, 0.85, terra, 1);
     tree(-38, -43, 1.05, terra, 0);
@@ -541,50 +543,52 @@ export function createWorld() {
     const paintBlue = mat("paintBlue", { color: 0x4f7d7d, roughness: 0.7 });
     const paintYellow = mat("paintYellow", { color: 0xc9a24d, roughness: 0.7 });
 
-    box(28, 0.06, 18, concrete, 30, 0.03, 6, { cast: false });
-    box(19.6, 0.12, 9.8, concreteDark, 30, 0.07, 6, { cast: false });
-    box(18.4, 0.5, 8.6, water, 30, 0.23, 6, { cast: false });
-    box(19.2, 0.24, 0.5, white, 30, 0.36, 1.6, { cast: false });
-    box(19.2, 0.24, 0.5, white, 30, 0.36, 10.4, { cast: false });
-    box(0.5, 0.24, 9.3, white, 20.9, 0.36, 6, { cast: false });
-    box(0.5, 0.24, 9.3, white, 39.1, 0.36, 6, { cast: false });
+    box(28, 0.06, 22, concrete, 30, 0.03, 6, { cast: false });
+    box(19.6, 0.12, 9.8, concreteDark, 30, 0.07, 9, { cast: false });
+    box(18.4, 0.5, 8.6, water, 30, 0.23, 9, { cast: false });
+    box(19.2, 0.24, 0.5, white, 30, 0.36, 4.6, { cast: false });
+    box(19.2, 0.24, 0.5, white, 30, 0.36, 13.4, { cast: false });
+    box(0.5, 0.24, 9.3, white, 20.9, 0.36, 9, { cast: false });
+    box(0.5, 0.24, 9.3, white, 39.1, 0.36, 9, { cast: false });
     for (let i = 0; i < 5; i += 1) {
-      box(17.8, 0.02, 0.06, white, 30, 0.49, 2.5 + i * 1.45, { cast: false });
+      box(17.8, 0.02, 0.06, white, 30, 0.49, 5.5 + i * 1.45, { cast: false });
     }
     // lane numbers / starting blocks
     for (let i = 0; i < 6; i += 1) {
-      box(0.8, 0.12, 0.5, concreteDark, 21.9, 0.55, 2.9 + i * 1.24, { cast: false });
+      box(0.8, 0.12, 0.5, concreteDark, 21.9, 0.55, 5.9 + i * 1.24, { cast: false });
     }
     // steps into the water
-    box(2.4, 0.5, 1.2, concreteDark, 30, 0.28, 1.5, { cast: false });
+    box(2.4, 0.5, 1.2, concreteDark, 30, 0.28, 12.5, { cast: false });
 
-    // clubhouse
-    box(15, 4.2, 7.4, wall, 30, 2.1, -1.6);
-    box(16.4, 0.28, 8.4, roof, 30, 4.35, -1.6);
-    box(12.8, 2.7, 0.08, glass, 30, 1.65, 2.1, { cast: false });
+    // clubhouse sits on the north end of the deck, clear of the water
+    box(15, 4.2, 7.4, wall, 30, 2.1, -1.3);
+    box(16.4, 0.28, 8.4, roof, 30, 4.35, -1.3);
+    box(12.8, 2.7, 0.08, glass, 30, 1.65, 2.4, { cast: false });
     for (let i = 0; i < 5; i += 1) {
-      box(0.14, 3.9, 0.14, woodDark, 23.6 + i * 3.2, 2.0, 2.3, { cast: false });
+      box(0.14, 3.9, 0.14, woodDark, 23.6 + i * 3.2, 2.0, 2.6, { cast: false });
     }
-    box(7.4, 0.14, 3.4, wood, 30, 3.15, 3.8);
-    box(4.2, 2.6, 0.08, glass, 25.6, 1.55, 2.12, { cast: false });
-    box(2.2, 1.2, 0.08, dark, 34.2, 2.4, 2.12, { cast: false });
+    box(7.4, 0.14, 1.5, wood, 30, 3.15, 3.2);
+    box(4.2, 2.6, 0.08, glass, 25.6, 1.55, 2.42, { cast: false });
+    box(2.2, 1.2, 0.08, dark, 34.2, 2.4, 2.42, { cast: false });
 
-    // loungers + umbrellas
+    // loungers + umbrellas on the south deck
     for (let i = 0; i < 6; i += 1) {
-      lounger(22.4 + i * 3.1, 13.6, 0, poolZone);
-      if (i % 2 === 0) umbrella(22.4 + i * 3.1, 12.2, poolZone);
+      lounger(22.4 + i * 3.1, 15.4, 0, poolZone);
+      if (i % 2 === 0) umbrella(22.4 + i * 3.1, 14.1, poolZone);
     }
-    bench(17.2, 6, Math.PI / 2, poolZone);
-    bench(42.8, 6, -Math.PI / 2, poolZone);
-    palm(16.6, 13.8, 1.0, poolZone);
-    palm(43.4, 13.8, 1.0, poolZone);
-    palm(16.6, -1.4, 0.9, poolZone);
-    palm(43.4, -1.4, 0.9, poolZone);
-    box(9, 0.8, 0.6, hedge, 30, 0.4, 15.6, { cast: false });
+    bench(17.2, 9, Math.PI / 2, poolZone);
+    bench(42.8, 9, -Math.PI / 2, poolZone);
+    palm(16.6, 15.4, 1.0, poolZone);
+    palm(43.4, 15.4, 1.0, poolZone);
+    palm(16.6, -2.4, 0.9, poolZone);
+    palm(43.4, -2.4, 0.9, poolZone);
+    box(9, 0.8, 0.6, hedge, 30, 0.4, 16.6, { cast: false });
 
     /* ---------------- golf park ---------------- */
     const golfZone = zoneGroup("golf");
-    box(92, 0.04, 32, fairway, 0, 0.02, -63, { cast: false });
+    // the course starts south of the access road and its sidewalk, so the
+    // asphalt never sits on top of a clickable fairway
+    box(92, 0.04, 30, fairway, 0, 0.02, -69, { cast: false, parent: golfZone });
 
     const hill = (x, z, sx, sy, sz) => {
       const m = add(new THREE.SphereGeometry(1, 22, 14), fairway, x, -sy * 0.28, z, {
@@ -593,10 +597,11 @@ export function createWorld() {
       m.scale.set(sx, sy, sz);
       return m;
     };
-    hill(-30, -66, 16, 3.4, 9);
-    hill(-8, -72, 13, 2.6, 8);
-    hill(16, -68, 18, 3.8, 9.5);
-    hill(36, -70, 12, 2.4, 7);
+    // mounds frame the back of the course, clear of every green and bunker
+    hill(-34, -82, 13, 2.6, 5.2);
+    hill(-6, -84, 15, 3.0, 5.6);
+    hill(22, -83, 13, 2.4, 5.0);
+    hill(42, -81, 8, 1.8, 4.2);
 
     const greenCircle = (x, z, r) => {
       const geo = new THREE.CircleGeometry(r, 40);
@@ -625,30 +630,31 @@ export function createWorld() {
       return cup;
     };
 
-    greenCircle(-30, -62, 4.2);
-    greenCircle(-4, -56, 3.4);
-    greenCircle(14, -68, 4.6);
-    greenCircle(34, -58, 3.8);
-    bunker(-24, -58, 2.2);
-    bunker(6, -66, 1.8);
-    bunker(28, -64, 2.4);
-    bunker(-38, -68, 1.7);
-    flag(-30, -62);
-    flag(-4, -56);
-    flag(14, -68);
-    flag(34, -58);
+    greenCircle(-32, -63, 4.0);
+    greenCircle(-8, -62, 3.2);
+    greenCircle(14, -66, 4.2);
+    greenCircle(34, -62, 3.6);
+    bunker(-24, -68, 2.0);
+    bunker(-1, -66, 1.6);
+    bunker(22, -71, 2.0);
+    bunker(40, -66, 1.6);
+    bunker(-41, -60, 1.5);
+    flag(-32, -63);
+    flag(-8, -62);
+    flag(14, -66);
+    flag(34, -62);
 
-    // winding path
+    // winding path, kept inside the fairway
     for (let i = 0; i < 12; i += 1) {
-      box(2.2, 0.05, 2.2, concrete, -40 + i * 6.6, 0.04, -50 - (i % 2) * 4, {
+      box(2.2, 0.05, 2.2, concrete, -40 + i * 6.6, 0.04, -55.4 - (i % 2) * 1.2, {
         cast: false,
         ry: i % 2 ? 0.3 : -0.2,
       });
     }
     // golf cart
     const cart = new THREE.Group();
-    cart.position.set(22, 0, -52);
-    cart.rotation.y = -0.5;
+    cart.position.set(30, 0, -73);
+    cart.rotation.y = 0.6;
     golfZone.add(cart);
     box(3.0, 0.7, 1.6, white, 0, 0.75, 0, { parent: cart });
     box(2.4, 0.9, 1.55, white, -0.2, 1.5, 0, { parent: cart, cast: false });
@@ -657,14 +663,17 @@ export function createWorld() {
       const w = cyl(0.3, 0.3, 0.2, 10, dark, wx, 0.3, wz, { parent: cart });
       w.rotation.x = Math.PI / 2;
     });
-    tree(-44, -52, 1.1, golfZone, 1);
-    tree(-16, -50, 0.95, golfZone, 0);
-    tree(10, -52, 1.05, golfZone, 1);
-    tree(42, -52, 1.1, golfZone, 0);
-    tree(-48, -76, 1.2, golfZone, 1);
-    tree(46, -78, 1.2, golfZone, 1);
-    bench(-20, -50, 0, golfZone);
-    bench(24, -50, 0, golfZone);
+    // trees and benches on the grass strip between sidewalk and fairway
+    tree(-44, -52.4, 1.1, golfZone, 1);
+    tree(-20, -52.4, 0.95, golfZone, 0);
+    tree(6, -52.4, 1.05, golfZone, 1);
+    tree(34, -52.4, 1.1, golfZone, 0);
+    tree(-48.5, -64, 1.2, golfZone, 1);
+    tree(-48.5, -78, 1.2, golfZone, 1);
+    tree(48.5, -62, 1.15, golfZone, 1);
+    tree(48.5, -79, 1.2, golfZone, 0);
+    bench(-24, -52.6, Math.PI, golfZone);
+    bench(30, -52.6, Math.PI, golfZone);
 
     /* ---------------- running trail + lake ---------------- */
     const trackZone = zoneGroup("track");
@@ -771,12 +780,14 @@ export function createWorld() {
 
     /* ---------------- perimeter greenery ---------------- */
     for (let x = -66; x <= 66; x += 13) {
-      tree(x + (x % 2) * 2, 63 + (x % 3) * 2, 0.9 + (Math.abs(x) % 4) * 0.08, root, x % 2 ? 1 : 0);
-      if (Math.abs(x) > 14) tree(x, -80 + (x % 4), 0.95 + (Math.abs(x) % 5) * 0.06, root, 1);
+      if (Math.abs(x) > 6) {
+        tree(x + (x % 2) * 2, 63 + (x % 3) * 2, 0.9 + (Math.abs(x) % 4) * 0.08, root, x % 2 ? 1 : 0);
+      }
+      if (Math.abs(x) > 14) tree(x, -92 + (x % 4), 0.95 + (Math.abs(x) % 5) * 0.06, root, 1);
     }
     for (let z = -72; z <= 52; z += 15) {
-      tree(-66 + (z % 3), z, 0.9, root, 0);
-      tree(66 - (z % 3), z, 0.9, root, 1);
+      tree(-69 + (z % 3), z, 0.9, root, 0);
+      tree(69 - (z % 3), z, 0.9, root, 1);
     }
 
     /* ---------------- register zone meshes ---------------- */
