@@ -8,6 +8,7 @@ import * as THREE from "three";
 const SKIN = [0xd9b08c, 0xc08e66, 0x8d5f43, 0xe4c3a2];
 const SHIRT = [0xc9c1ad, 0x6b7c6d, 0x9a5f46, 0x46605e, 0xd8cfbd, 0x7a6a58];
 const PANTS = [0x3e423c, 0x2f3330, 0x6a6459, 0x4b5450];
+const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createActors({ root, refs }) {
   const geos = [];
@@ -94,16 +95,48 @@ export function createActors({ root, refs }) {
       arms.push(armPivot);
     }
 
-    return { group: g, body, head, legs, arms, phase: Math.random() * Math.PI * 2 };
+    return {
+      group: g,
+      body,
+      head,
+      legs,
+      arms,
+      // gait state: cycle is driven by distance walked, so feet never slide
+      cycle: Math.random() * Math.PI * 2,
+      amp: 0,
+      lean: 0,
+      stride: 1.7 * scale,
+    };
   };
 
-  const animateWalk = (p, t, moving = true, speed = 1) => {
-    const s = moving ? Math.sin(t * 7.5 * speed + p.phase) : 0;
-    p.legs[0].rotation.x = s * 0.55;
-    p.legs[1].rotation.x = -s * 0.55;
-    p.arms[0].rotation.x = -s * 0.45;
-    p.arms[1].rotation.x = s * 0.45;
-    p.body.position.y = 1.28 + Math.abs(Math.sin(t * 7.5 * speed + p.phase)) * 0.035;
+  const wrapAngle = (v) => {
+    while (v > Math.PI) v -= Math.PI * 2;
+    while (v < -Math.PI) v += Math.PI * 2;
+    return v;
+  };
+
+  const animateWalk = (p, dt, opts = {}) => {
+    const { moving = true, turn = 0, amp = 1, lean = 0, hop = 0, bob = 0.03 } = opts;
+    // ease the gait in and out so nobody snaps from statue to sprint
+    p.amp += ((moving ? 1 : 0) - p.amp) * Math.min(1, dt * 8);
+    const a = p.amp;
+    const s = Math.sin(p.cycle);
+    const c = Math.cos(p.cycle);
+
+    p.legs[0].rotation.x = s * 0.52 * a;
+    p.legs[1].rotation.x = -s * 0.52 * a;
+    p.arms[0].rotation.x = -s * 0.4 * a * amp;
+    p.arms[1].rotation.x = s * 0.4 * a * amp;
+
+    p.body.rotation.x = lean * a;
+    p.body.rotation.z = s * 0.03 * a;
+    p.head.rotation.x = lean * a * 0.5;
+    p.head.rotation.z = -s * 0.045 * a;
+
+    // lean into corners instead of pivoting like a turret
+    p.lean += (turn * 0.085 - p.lean) * Math.min(1, dt * 5);
+    p.group.rotation.z = p.lean;
+    p.group.position.y = Math.abs(c) * (bob + hop) * a;
   };
 
   /* ---------------- pedestrians on sidewalks ---------------- */
@@ -115,6 +148,7 @@ export function createActors({ root, refs }) {
       speed,
       pos: new THREE.Vector2(path[0][0], path[0][1]),
       yaw: 0,
+      turn: 0,
     };
     person.group.position.set(state.pos.x, 0, state.pos.y);
     actors.push({
@@ -123,21 +157,28 @@ export function createActors({ root, refs }) {
         const dx = target[0] - state.pos.x;
         const dz = target[1] - state.pos.y;
         const dist = Math.hypot(dx, dz);
+        let step = 0;
         if (dist < 0.35) {
           state.i = (state.i + 1) % path.length;
         } else {
-          const step = Math.min(dist, speed * dt);
+          const targetYaw = Math.atan2(dx, dz);
+          const diff = wrapAngle(targetYaw - state.yaw);
+          state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.35, -1, 1);
+          state.yaw += diff * Math.min(1, dt * 6.5);
+          // ease off the throttle when the path bends so corners feel natural
+          step = Math.min(dist, speed * dt * (1 - 0.4 * Math.abs(state.turn)));
           state.pos.x += (dx / dist) * step;
           state.pos.y += (dz / dist) * step;
-          const targetYaw = Math.atan2(dx, dz);
-          let diff = targetYaw - state.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          state.yaw += diff * Math.min(1, dt * 7);
         }
+        person.cycle += (step / person.stride) * Math.PI * 2;
         person.group.position.set(state.pos.x, 0, state.pos.y);
         person.group.rotation.y = state.yaw;
-        animateWalk(person, t, true, speed > 1.4 ? 1.15 : 1);
+        animateWalk(person, dt, {
+          moving: step > 0.0002,
+          turn: state.turn,
+          amp: 1,
+          bob: 0.028,
+        });
       },
     });
     return person;
@@ -185,16 +226,30 @@ export function createActors({ root, refs }) {
   /* ---------------- joggers on the trail ---------------- */
   const jogger = (offset, speed, color) => {
     const p = makePerson({ shirt: color, pants: 0x2f3330, scale: 1 });
-    const state = { angle: offset };
+    const state = {
+      angle: offset,
+      x: 47 + Math.cos(offset) * 18.2,
+      z: 38 + Math.sin(offset) * 11.2,
+      yaw: 0,
+      turn: 0,
+    };
     actors.push({
       update(t, dt) {
         state.angle += dt * speed;
         const a = state.angle;
         const x = 47 + Math.cos(a) * 18.2;
         const z = 38 + Math.sin(a) * 11.2;
+        const dist = Math.hypot(x - state.x, z - state.z);
+        state.x = x;
+        state.z = z;
+        const targetYaw = Math.atan2(-Math.sin(a) * 18.2, Math.cos(a) * 11.2);
+        const diff = wrapAngle(targetYaw - state.yaw);
+        state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.2, -1, 1);
+        state.yaw += diff * Math.min(1, dt * 6);
+        p.cycle += (dist / p.stride) * Math.PI * 2;
         p.group.position.set(x, 0, z);
-        p.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
-        animateWalk(p, t, true, 1.5);
+        p.group.rotation.y = state.yaw;
+        animateWalk(p, dt, { moving: true, turn: state.turn, amp: 1.35, lean: 0.13, bob: 0.05 });
       },
     });
   };
@@ -266,20 +321,36 @@ export function createActors({ root, refs }) {
   /* ---------------- kids at the playground ---------------- */
   const kid = (offset, radius, speed, shirt) => {
     const p = makePerson({ shirt, pants: 0x3e423c, scale: 0.68 });
-    const state = { angle: offset };
+    const state = {
+      angle: offset,
+      x: 16.5 + Math.cos(offset) * radius,
+      z: 33.5 + Math.sin(offset) * radius * 0.72,
+      yaw: 0,
+      turn: 0,
+    };
     actors.push({
       update(t, dt) {
         state.angle += dt * speed;
         const a = state.angle;
-        p.group.position.set(16.5 + Math.cos(a) * radius, 0, 33.5 + Math.sin(a) * radius * 0.72);
-        p.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
-        animateWalk(p, t, true, 1.8);
+        const x = 16.5 + Math.cos(a) * radius;
+        const z = 33.5 + Math.sin(a) * radius * 0.72;
+        const dist = Math.hypot(x - state.x, z - state.z);
+        state.x = x;
+        state.z = z;
+        const targetYaw = Math.atan2(-Math.sin(a) * radius, Math.cos(a) * radius * 0.72);
+        const diff = wrapAngle(targetYaw - state.yaw);
+        state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.25, -1, 1);
+        state.yaw += diff * Math.min(1, dt * 7);
+        p.cycle += (dist / p.stride) * Math.PI * 2;
+        p.group.position.set(x, 0, z);
+        p.group.rotation.y = state.yaw;
+        animateWalk(p, dt, { moving: true, turn: state.turn, amp: 1.15, hop: 0.045, bob: 0.02 });
       },
     });
   };
-  kid(0.2, 3.6, 0.5, 0xc9a24d);
-  kid(2.6, 4.4, -0.4, 0xa9503c);
-  kid(4.4, 2.6, 0.62, 0x4f7d7d);
+  kid(0.2, 3.6, 0.4, 0xc9a24d);
+  kid(2.6, 4.4, -0.33, 0xa9503c);
+  kid(4.4, 2.6, 0.5, 0x4f7d7d);
 
   // kid on a spring rider, bouncing
   const rider = makePerson({ shirt: 0xc9a24d, pants: 0x3e423c, scale: 0.62 });
