@@ -110,50 +110,90 @@ export function createWorld() {
     return m;
   };
 
-  const grass = mat("grass", { map: grassTexture(), color: 0xffffff, roughness: 1 });
-  const asphalt = mat("asphalt", { map: asphaltTexture(), color: 0xffffff, roughness: 0.95 });
-  const concrete = mat("concrete", { color: 0xd9d3c5, roughness: 0.92 });
-  const concreteDark = mat("concreteDark", { color: 0xbdb6a8, roughness: 0.95 });
-  const wall = mat("wall", { color: 0xf2eee3, roughness: 0.88 });
-  const wallWarm = mat("wallWarm", { color: 0xe7dcc8, roughness: 0.9 });
-  const wood = mat("wood", { color: 0x9a6b46, roughness: 0.78 });
-  const woodDark = mat("woodDark", { color: 0x6c4730, roughness: 0.8 });
-  const roof = mat("roof", { color: 0x33352f, roughness: 0.72 });
-  const dark = mat("dark", { color: 0x24251f, roughness: 0.6 });
-  const green = mat("green", { color: 0x6f8352, roughness: 0.95, flatShading: true });
-  const greenDark = mat("greenDark", { color: 0x4f6440, roughness: 0.95, flatShading: true });
-  const hedge = mat("hedge", { color: 0x5a7047, roughness: 0.98, flatShading: true });
-  const sand = mat("sand", { color: 0xd6c39b, roughness: 1 });
-  const track = mat("track", { color: 0xa95f46, roughness: 0.95 });
-  const metal = mat("metal", { color: 0x7c817a, roughness: 0.45, metalness: 0.55 });
-  const white = mat("white", { color: 0xf7f4ea, roughness: 0.8 });
+  const noiseTexture = (base, light, dark, repeat = 8, alpha = 0.12) => {
+    const tex = canvasTexture((ctx, s) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 2600; i += 1) {
+        const v = Math.random();
+        ctx.fillStyle = v > 0.5 ? light : dark;
+        ctx.globalAlpha = alpha * Math.random();
+        ctx.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2);
+      }
+      ctx.globalAlpha = 1;
+    }, 256);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    return tex;
+  };
+
+  const grass = mat("grass", { map: grassTexture(), roughness: 1, metalness: 0.0 });
+  const asphalt = mat("asphalt", { map: asphaltTexture(), bumpMap: noiseTexture("#5a5c56", "#8a8c86", "#2f302d", 10, 0.08), bumpScale: 0.015, roughness: 0.96, metalness: 0.02 });
+  const concrete = mat("concrete", { map: noiseTexture("#d9d3c5", "#efebe2", "#bcb6a8", 6, 0.1), roughness: 0.92, metalness: 0.02 });
+  const concreteDark = mat("concreteDark", { map: noiseTexture("#bdb6a8", "#d4cdc0", "#9d9689", 4, 0.1), roughness: 0.95, metalness: 0.02 });
+  const wall = mat("wall", { color: 0xf2eee3, roughness: 0.86, metalness: 0.02 });
+  const wallWarm = mat("wallWarm", { color: 0xe7dcc8, roughness: 0.88, metalness: 0.02 });
+  const wood = mat("wood", { color: 0x9a6b46, roughness: 0.72, metalness: 0.03 });
+  const woodDark = mat("woodDark", { color: 0x6c4730, roughness: 0.78, metalness: 0.03 });
+  const roof = mat("roof", { color: 0x33352f, roughness: 0.68, metalness: 0.08 });
+  const dark = mat("dark", { color: 0x24251f, roughness: 0.55, metalness: 0.1 });
+  const green = mat("green", { color: 0x6f8352, roughness: 0.96, metalness: 0.0, flatShading: true });
+  const greenDark = mat("greenDark", { color: 0x4f6440, roughness: 0.96, metalness: 0.0, flatShading: true });
+  const hedge = mat("hedge", { color: 0x5a7047, roughness: 0.98, metalness: 0.0, flatShading: true });
+  const sand = mat("sand", { map: noiseTexture("#d6c39b", "#eadab8", "#bda97f", 4, 0.12), roughness: 1, metalness: 0.0 });
+  const track = mat("track", { map: noiseTexture("#a95f46", "#c0775f", "#8b4a36", 6, 0.1), roughness: 0.94, metalness: 0.01 });
+  const metal = mat("metal", { color: 0x8a8f88, roughness: 0.35, metalness: 0.72, envMapIntensity: 1.1 });
+  const white = mat("white", { color: 0xf7f4ea, roughness: 0.78, metalness: 0.01 });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0x9dbcb5,
-    roughness: 0.12,
-    metalness: 0.05,
+    color: 0xd7ebe8,
+    roughness: 0.08,
+    metalness: 0.0,
     transparent: true,
-    opacity: 0.42,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.12,
+    opacity: 0.38,
+    transmission: 0.0,
+    reflectivity: 0.8,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    ior: 1.5,
+    envMapIntensity: 1.4,
     depthWrite: false,
   });
   mats.glass = glass;
-  const water = new THREE.MeshStandardMaterial({
+  const waterNormal = noiseTexture("#8080ff", "#9a9aff", "#6f6fdf", 3, 0.22);
+  waterNormal.colorSpace = THREE.NoColorSpace;
+  const water = new THREE.MeshPhysicalMaterial({
     map: waterTexture(),
-    color: 0xffffff,
-    roughness: 0.08,
-    metalness: 0.32,
+    normalMap: waterNormal,
+    normalScale: new THREE.Vector2(0.22, 0.22),
+    color: 0xdaf4f2,
+    roughness: 0.06,
+    metalness: 0.05,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.88,
+    reflectivity: 0.9,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.8,
   });
   mats.water = water;
   const lampGlass = new THREE.MeshStandardMaterial({
-    color: 0xfff0cd,
-    emissive: 0xffcf87,
-    emissiveIntensity: 0.2,
-    roughness: 0.3,
+    color: 0xfff2cf,
+    emissive: 0xffd78a,
+    emissiveIntensity: 0.18,
+    roughness: 0.25,
+    metalness: 0.05,
   });
   mats.lampGlass = lampGlass;
+  const windowLit = new THREE.MeshStandardMaterial({
+    color: 0xffe8bf,
+    emissive: 0xffc978,
+    emissiveIntensity: 0.0,
+    roughness: 0.4,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.95,
+  });
+  mats.windowLit = windowLit;
 
   const add = (geo, material, x, y, z, opts = {}) => {
     geos.push(geo);
@@ -478,7 +518,7 @@ export function createWorld() {
     const rukoColors = [0xb07a4f, 0x8a6a4d, 0x9d7f5e, 0xa8754f, 0x82624a, 0x94765a];
     for (let i = 0; i < 6; i += 1) {
       const g = new THREE.Group();
-      g.position.set(-47 + i * 7.6, 0, 34);
+      g.position.set(-51 + i * 7.6, 0, 34);
       ruko.add(g);
       box(7.0, 10.2, 9.6, wall, 0, 5.1, 0, { parent: g });
       box(7.3, 0.22, 9.9, roof, 0, 10.3, 0, { parent: g });
@@ -497,43 +537,43 @@ export function createWorld() {
     }
     // parking bays in front of ruko
     for (let i = 0; i < 6; i += 1) {
-      box(0.08, 0.02, 4.6, white, -46 + i * 7.6, 0.1, 41.4, { cast: false });
+      box(0.08, 0.02, 4.6, white, -50 + i * 7.6, 0.1, 41.4, { cast: false });
     }
-    box(46, 0.05, 4.8, asphalt, -32, 0.06, 41.3, { cast: false });
-    carShell(ruko, -43, 41.4, Math.PI / 2, 0x5d6a5a);
-    carShell(ruko, -27, 41.4, Math.PI / 2, 0xb8ae9a);
-    carShell(ruko, -12, 41.4, Math.PI / 2, 0x3d4547);
+    box(46, 0.05, 4.8, asphalt, -36, 0.06, 41.3, { cast: false });
+    carShell(ruko, -47, 41.4, Math.PI / 2, 0x5d6a5a);
+    carShell(ruko, -31, 41.4, Math.PI / 2, 0xb8ae9a);
+    carShell(ruko, -16, 41.4, Math.PI / 2, 0x3d4547);
 
     /* ---------------- clusters ---------------- */
     const aria = zoneGroup("aria");
     const ariaSpots = [
       [24, -24, 0.1], [38, -24, -0.05], [52, -24, 0.12],
-      [24, -37, Math.PI - 0.08], [38, -37, Math.PI], [52, -37, Math.PI + 0.06],
+      [24, -35, Math.PI - 0.08], [38, -35, Math.PI], [52, -35, Math.PI + 0.06],
     ];
     ariaSpots.forEach(([x, z, ry], i) => {
       house(aria, x, z, ry, { warm: i % 2 === 0, car: [0xdad4c4, 0x8e9a89, 0x4c5352][i % 3] });
     });
     // internal lane between the two rows of houses
-    box(40, 0.06, 5, concrete, 38, 0.03, -30.5, { cast: false });
+    box(40, 0.06, 5, concrete, 38, 0.03, -29.5, { cast: false });
     tree(18, -18, 0.85, aria, 1);
     tree(58, -18, 0.8, aria, 1);
-    tree(30, -42, 1.0, aria, 0);
-    bench(32, -30, Math.PI / 2, aria);
+    tree(30, -40, 1.0, aria, 0);
+    bench(32, -29.5, Math.PI / 2, aria);
 
     const terra = zoneGroup("terra");
     const terraSpots = [
       [-52, -24, -0.12], [-38, -24, 0.06], [-24, -24, -0.08],
-      [-52, -37, Math.PI + 0.04], [-38, -37, Math.PI], [-24, -37, Math.PI - 0.1],
+      [-52, -35, Math.PI + 0.04], [-38, -35, Math.PI], [-24, -35, Math.PI - 0.1],
     ];
     terraSpots.forEach(([x, z, ry], i) => {
       house(terra, x, z, ry, { w: 8.4, d: 7.6, warm: i % 2 === 1, car: [0x6b7b6a, 0xd6cfbf, 0x8a8f86][i % 3] });
     });
     // internal lane between the two rows of houses
-    box(40, 0.06, 5, concrete, -38, 0.03, -30.5, { cast: false });
+    box(40, 0.06, 5, concrete, -38, 0.03, -29.5, { cast: false });
     tree(-58, -18, 0.9, terra, 1);
     tree(-18, -18, 0.85, terra, 1);
-    tree(-38, -43, 1.05, terra, 0);
-    bench(-40, -30, -Math.PI / 2, terra);
+    tree(-38, -40, 1.05, terra, 0);
+    bench(-40, -29.5, -Math.PI / 2, terra);
 
     /* ---------------- olympic pool ---------------- */
     const poolZone = zoneGroup("pool");
@@ -723,7 +763,7 @@ export function createWorld() {
 
     /* ---------------- playground ---------------- */
     const playZone = zoneGroup("play");
-    playZone.position.set(8.5, 0, 8.5);
+    playZone.position.set(9.5, 0, 8.5);
     box(15, 0.06, 11, sand, 8, 0.03, 30, { cast: false });
     // low timber border
     box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { cast: false });

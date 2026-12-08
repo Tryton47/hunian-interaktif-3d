@@ -12,6 +12,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 const finePointer = window.matchMedia("(pointer: fine)").matches;
 
 const hero = $("#masterplan");
+const heroCopy = hero?.querySelector(".hero__copy");
 const canvas = $("#town-canvas");
 const loader = $("#loader");
 const nav = $("#nav");
@@ -143,12 +144,16 @@ function initScene() {
       onMarkers(list) {
         // simple overlap avoidance in percentage space
         const placed = [];
+        const heroRect = hero.getBoundingClientRect();
+        const copyRect = heroCopy?.getBoundingClientRect();
+        const isDesktop = window.innerWidth > 900;
         for (const m of list) {
           const el = markerEls.get(m.id);
           if (!el) continue;
           let x = m.x;
           let y = m.y;
-          if (m.visible) {
+          let visible = m.visible;
+          if (visible) {
             for (const p of placed) {
               const dx = x - p.x;
               const dy = y - p.y;
@@ -157,11 +162,20 @@ function initScene() {
                 x = p.x + (dx >= 0 ? 2 : -2);
               }
             }
-            placed.push({ x, y });
+            // hide markers that fall under hero copy area on desktop
+            if (isDesktop && copyRect && heroRect.width > 0) {
+              const px = heroRect.left + (x / 100) * heroRect.width;
+              const py = heroRect.top + (y / 100) * heroRect.height;
+              const pad = 18;
+              if (px > copyRect.left - pad && px < copyRect.right + pad && py > copyRect.top - pad && py < copyRect.bottom + pad) {
+                visible = false;
+              }
+            }
+            if (visible) placed.push({ x, y });
           }
           el.style.left = `${x}%`;
           el.style.top = `${y}%`;
-          el.classList.toggle("is-visible", m.visible);
+          el.classList.toggle("is-visible", visible);
           el.classList.toggle("is-active", m.active);
         }
       },

@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ZONES, ZONE_MAP } from "./township/data.js";
 import { createWorld } from "./township/world.js";
 import { createActors } from "./township/actors.js";
@@ -19,10 +24,10 @@ export function createTownshipScene(canvas, options = {}) {
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuery.matches ? 1.5 : 1.9));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -32,6 +37,30 @@ export function createTownshipScene(canvas, options = {}) {
   scene.fog = new THREE.Fog(0xdde4dc, 170, 380);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
+
+  // Environment for realistic reflections (glass/water/metal)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new RoomEnvironment();
+  const envTex = pmrem.fromScene(envScene, 0.04).texture;
+  scene.environment = envTex;
+  envScene.dispose();
+
+  // Post-processing (subtle archviz polish)
+  const composer = new EffectComposer(renderer);
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  const ssaoPass = new SSAOPass(scene, camera, 1, 1);
+  ssaoPass.kernelRadius = 0.6;
+  ssaoPass.minDistance = 0.0015;
+  ssaoPass.maxDistance = 0.08;
+  ssaoPass.output = SSAOPass.OUTPUT.Default;
+  composer.addPass(ssaoPass);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.12, 0.4, 0.92);
+  composer.addPass(bloomPass);
+  if (mobileQuery.matches) {
+    ssaoPass.enabled = false;
+    bloomPass.strength = 0.08;
+  }
 
   /* ---------------- sky ---------------- */
   const skyUniforms = {
@@ -150,7 +179,7 @@ export function createTownshipScene(canvas, options = {}) {
     const m = mobileQuery.matches || canvas.clientWidth < 780;
     return m
       ? { pos: [0, 120, 200], target: [2, 0, -6], fov: 50 }
-      : { pos: [16, 100, 152], target: [16, 0, -6], fov: 40 };
+      : { pos: [-4, 100, 152], target: [-14, 0, -6], fov: 40 };
   };
 
   let flight = null;
@@ -240,6 +269,9 @@ export function createTownshipScene(canvas, options = {}) {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    ssaoPass.setSize(w, h);
+    bloomPass.setSize(w, h);
     camera.aspect = w / h;
     if (!flight && !activeZone) {
       const o = overview();
@@ -428,25 +460,31 @@ export function createTownshipScene(canvas, options = {}) {
   const setMood = (next) => {
     mood = next === "dusk" ? "dusk" : "day";
     if (mood === "dusk") {
-      skyUniforms.topColor.value.setHex(0x3d5068);
-      skyUniforms.bottomColor.value.setHex(0xf1b183);
-      skyUniforms.exponent.value = 0.62;
-      scene.fog.color.setHex(0xc2a48d);
-      scene.fog.near = 145;
-      scene.fog.far = 330;
-      sun.position.set(88, 34, 36);
-      sun.color.setHex(0xffb26d);
-      sun.intensity = 1.85;
-      hemi.color.setHex(0xffcda4);
-      hemi.groundColor.setHex(0x5f5546);
-      hemi.intensity = 0.55;
-      fill.color.setHex(0x8fa9c6);
-      fill.intensity = 0.65;
-      bounce.intensity = 0.32;
-      world.mats.lampGlass.emissiveIntensity = 1.65;
-      world.mats.glass.emissive.setHex(0xffcf9d);
-      world.mats.glass.emissiveIntensity = 0.16;
+      skyUniforms.topColor.value.setHex(0x2f4766);
+      skyUniforms.bottomColor.value.setHex(0xf2b07a);
+      skyUniforms.exponent.value = 0.58;
+      scene.fog.color.setHex(0xc9a58a);
+      scene.fog.near = 140;
+      scene.fog.far = 320;
+      sun.position.set(95, 28, 30);
+      sun.color.setHex(0xffa85a);
+      sun.intensity = 2.2;
+      hemi.color.setHex(0x9bb4d8);
+      hemi.groundColor.setHex(0x4a3f35);
+      hemi.intensity = 0.45;
+      fill.color.setHex(0x7fa0c8);
+      fill.intensity = 0.55;
+      bounce.color.setHex(0xffc48a);
+      bounce.intensity = 0.18;
+      world.mats.lampGlass.emissiveIntensity = 2.2;
+      world.mats.glass.emissive.setHex(0xffc98a);
+      world.mats.glass.emissiveIntensity = 0.38;
+      if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.1;
       renderer.toneMappingExposure = 1.0;
+      bloomPass.strength = 0.32;
+      bloomPass.threshold = 0.78;
+      bloomPass.radius = 0.65;
+      ssaoPass.kernelRadius = 0.5;
     } else {
       skyUniforms.topColor.value.setHex(0xb8ced2);
       skyUniforms.bottomColor.value.setHex(0xf3ecda);
@@ -456,16 +494,23 @@ export function createTownshipScene(canvas, options = {}) {
       scene.fog.far = 380;
       sun.position.set(62, 108, 48);
       sun.color.setHex(0xfff2d6);
-      sun.intensity = 2.4;
+      sun.intensity = 2.6;
       hemi.color.setHex(0xf6f1e4);
       hemi.groundColor.setHex(0x8b8068);
       hemi.intensity = 1.0;
       fill.color.setHex(0xc4d8e2);
       fill.intensity = 0.55;
+      bounce.color.setHex(0xffe3bf);
       bounce.intensity = 0.28;
-      world.mats.lampGlass.emissiveIntensity = 0.16;
+      world.mats.lampGlass.emissiveIntensity = 0.18;
+      world.mats.glass.emissive.setHex(0x000000);
       world.mats.glass.emissiveIntensity = 0;
-      renderer.toneMappingExposure = 1.02;
+      if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 0.0;
+      renderer.toneMappingExposure = 1.1;
+      bloomPass.strength = 0.12;
+      bloomPass.threshold = 0.92;
+      bloomPass.radius = 0.4;
+      ssaoPass.kernelRadius = 0.6;
     }
   };
 
@@ -580,7 +625,11 @@ export function createTownshipScene(canvas, options = {}) {
     if (water && water.map) {
       water.map.offset.x = (t * 0.009) % 1;
       water.map.offset.y = (t * 0.0042) % 1;
-      water.opacity = 0.9 + Math.sin(t * 0.9) * 0.035;
+      if (water.normalMap) {
+        water.normalMap.offset.x = (t * 0.013) % 1;
+        water.normalMap.offset.y = (t * -0.008) % 1;
+      }
+      water.opacity = 0.86 + Math.sin(t * 0.9) * 0.03;
     }
     if (mood === "dusk") {
       world.mats.lampGlass.emissiveIntensity =
@@ -608,10 +657,10 @@ export function createTownshipScene(canvas, options = {}) {
       doHover({ clientX: lastPointerEventX, clientY: lastPointerEventY });
     }
 
-    renderer.render(scene, camera);
+    composer.render();
 
     markersTick += 1;
-    if (markersTick % 5 === 0) emitMarkers();
+    if (markersTick === 1 || markersTick % 5 === 0) emitMarkers();
   };
 
   // hover needs the last pointer coords; keep a light reference
@@ -655,13 +704,22 @@ export function createTownshipScene(canvas, options = {}) {
       canvas.removeEventListener("pointermove", trackPointer);
       actors.dispose();
       world.geos.forEach((g) => g.dispose());
-      Object.values(world.mats).forEach((m) => m.dispose());
+      Object.values(world.mats).forEach((m) => {
+        if (m.map) m.map.dispose();
+        if (m.normalMap) m.normalMap.dispose();
+        if (m.roughnessMap) m.roughnessMap.dispose();
+        if (m.bumpMap) m.bumpMap.dispose();
+        m.dispose();
+      });
       sky.geometry.dispose();
       sky.material.dispose();
       if (pollen) {
         pollen.geometry.dispose();
         pollen.material.dispose();
       }
+      envTex.dispose();
+      pmrem.dispose();
+      composer.dispose();
       renderer.dispose();
     },
   };
