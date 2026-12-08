@@ -34,7 +34,7 @@ export function createTownshipScene(canvas, options = {}) {
   renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xdde4dc, 170, 380);
+  scene.fog = new THREE.Fog(0xe6ece2, 140, 520);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
 
@@ -384,7 +384,7 @@ export function createTownshipScene(canvas, options = {}) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchDist) {
-        goal.distance = clamp(goal.distance * (pinchDist / d), 48, 320);
+        goal.distance = clamp(goal.distance * (pinchDist / d), 48, 240);
         pinchDist = d;
         lastInteraction = performance.now();
       }
@@ -397,7 +397,7 @@ export function createTownshipScene(canvas, options = {}) {
       lastY = e.clientY;
       dragMoved += Math.abs(dx) + Math.abs(dy);
       goal.azimuth -= dx * 0.0042;
-      goal.polar = clamp(goal.polar + dy * 0.0032, 0.22, 1.24);
+      goal.polar = clamp(goal.polar + dy * 0.0032, 0.22, Math.PI / 2.3);
       lastInteraction = performance.now();
     } else {
       pointer.set(e.clientX, e.clientY);
@@ -463,9 +463,9 @@ export function createTownshipScene(canvas, options = {}) {
       skyUniforms.topColor.value.setHex(0x2f4766);
       skyUniforms.bottomColor.value.setHex(0xf2b07a);
       skyUniforms.exponent.value = 0.58;
-      scene.fog.color.setHex(0xc9a58a);
-      scene.fog.near = 140;
-      scene.fog.far = 320;
+      scene.fog.color.setHex(0xe8c19a);
+      scene.fog.near = 130;
+      scene.fog.far = 420;
       sun.position.set(95, 28, 30);
       sun.color.setHex(0xffa85a);
       sun.intensity = 2.2;
@@ -489,9 +489,9 @@ export function createTownshipScene(canvas, options = {}) {
       skyUniforms.topColor.value.setHex(0xb8ced2);
       skyUniforms.bottomColor.value.setHex(0xf3ecda);
       skyUniforms.exponent.value = 0.75;
-      scene.fog.color.setHex(0xdde4dc);
-      scene.fog.near = 170;
-      scene.fog.far = 380;
+      scene.fog.color.setHex(0xe6ece2);
+      scene.fog.near = 140;
+      scene.fog.far = 520;
       sun.position.set(62, 108, 48);
       sun.color.setHex(0xfff2d6);
       sun.intensity = 2.6;
@@ -554,7 +554,7 @@ export function createTownshipScene(canvas, options = {}) {
 
   const zoomBy = (factor) => {
     settle();
-    goal.distance = clamp(goal.distance * factor, 46, 320);
+    goal.distance = clamp(goal.distance * factor, 46, 240);
     lastInteraction = performance.now();
   };
 

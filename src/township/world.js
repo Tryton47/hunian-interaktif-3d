@@ -31,7 +31,7 @@ function grassTexture() {
     }
   }, 512);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
+  tex.repeat.set(180, 180);
   return tex;
 }
 
@@ -215,7 +215,7 @@ export function createWorld() {
     add(new THREE.IcosahedronGeometry(r, opts?.detail ?? 1), m, x, y, z, opts);
 
   /* ---------------- ground + roads ---------------- */
-  const ground = add(new THREE.PlaneGeometry(220, 220), grass, 0, 0, -10, {
+  const ground = add(new THREE.PlaneGeometry(2400, 2400), grass, 0, 0, -10, {
     rx: -Math.PI / 2,
     cast: false,
   });
@@ -226,34 +226,34 @@ export function createWorld() {
   const sidewalk = (w, d, x, z) => box(w, 0.12, d, concrete, x, 0.06, z, { cast: false });
 
   // main boulevard
-  road(12, 118, 0, 0);
-  sidewalk(2.4, 118, -7.2, 0);
-  sidewalk(2.4, 118, 7.2, 0);
+  road(12, 112, 0, 0);
+  sidewalk(2.4, 112, -7.2, 0);
+  sidewalk(2.4, 112, 7.2, 0);
 
-  // cross roads
-  road(132, 9, 0, 22);
-  sidewalk(132, 1.8, 0, 16.8);
-  sidewalk(132, 1.8, 0, 27.2);
-  road(132, 9, 0, -12);
-  sidewalk(132, 1.8, 0, -17.4);
-  sidewalk(132, 1.8, 0, -6.6);
+  // cross roads (trimmed to built-up area)
+  road(116, 9, 0, 22);
+  sidewalk(116, 1.8, 0, 16.8);
+  sidewalk(116, 1.8, 0, 27.2);
+  road(116, 9, 0, -12);
+  sidewalk(116, 1.8, 0, -17.4);
+  sidewalk(116, 1.8, 0, -6.6);
 
   // north access road
-  road(96, 8, 0, -46);
-  sidewalk(96, 1.6, 0, -50.2);
-  sidewalk(96, 1.6, 0, -41.8);
+  road(112, 8, 0, -46);
+  sidewalk(112, 1.6, 0, -50.2);
+  sidewalk(112, 1.6, 0, -41.8);
 
   // lane markings
   const dashMat = mat("dash", { color: 0xe9e4d5, roughness: 0.9 });
   for (let z = -50; z <= 54; z += 8) {
     box(0.16, 0.02, 3.4, dashMat, 0, 0.1, z, { cast: false });
   }
-  for (let x = -60; x <= 60; x += 8) {
+  for (let x = -52; x <= 52; x += 8) {
     if (Math.abs(x) < 8) continue;
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, 22, { cast: false });
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, -12, { cast: false });
   }
-  for (let x = -44; x <= 44; x += 8) {
+  for (let x = -48; x <= 48; x += 8) {
     if (Math.abs(x) < 8) continue;
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, -46, { cast: false });
   }

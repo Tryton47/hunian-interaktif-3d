@@ -146,13 +146,14 @@ function initScene() {
         const placed = [];
         const heroRect = hero.getBoundingClientRect();
         const copyRect = heroCopy?.getBoundingClientRect();
-        const isDesktop = window.innerWidth > 900;
+        const isDesktop = window.innerWidth >= 1024;
         for (const m of list) {
           const el = markerEls.get(m.id);
           if (!el) continue;
           let x = m.x;
           let y = m.y;
           let visible = m.visible;
+          let dimmed = false;
           if (visible) {
             for (const p of placed) {
               const dx = x - p.x;
@@ -162,21 +163,35 @@ function initScene() {
                 x = p.x + (dx >= 0 ? 2 : -2);
               }
             }
-            // hide markers that fall under hero copy area on desktop
-            if (isDesktop && copyRect && heroRect.width > 0) {
-              const px = heroRect.left + (x / 100) * heroRect.width;
+            if (heroRect.width > 0) {
+              const screenX = heroRect.left + (x / 100) * heroRect.width;
               const py = heroRect.top + (y / 100) * heroRect.height;
-              const pad = 18;
-              if (px > copyRect.left - pad && px < copyRect.right + pad && py > copyRect.top - pad && py < copyRect.bottom + pad) {
-                visible = false;
+              // hide pins that intrude into left hero-text area on desktop
+              if (isDesktop && screenX < window.innerWidth * 0.38) {
+                dimmed = true;
+              }
+              // extra safety: hide if directly over hero copy box
+              if (!dimmed && isDesktop && copyRect) {
+                const pad = 18;
+                if (screenX > copyRect.left - pad && screenX < copyRect.right + pad && py > copyRect.top - pad && py < copyRect.bottom + pad) {
+                  dimmed = true;
+                }
               }
             }
-            if (visible) placed.push({ x, y });
+            if (visible && !dimmed) placed.push({ x, y });
           }
           el.style.left = `${x}%`;
           el.style.top = `${y}%`;
-          el.classList.toggle("is-visible", visible);
+          el.classList.toggle("is-visible", visible && !dimmed);
           el.classList.toggle("is-active", m.active);
+          // explicit fade rule for hero-text overlap zone
+          if (isDesktop) {
+            el.style.opacity = (visible && !dimmed) ? "1" : (visible ? "0" : "");
+            el.style.pointerEvents = (visible && !dimmed) ? "auto" : (visible ? "none" : "");
+          } else {
+            el.style.opacity = "";
+            el.style.pointerEvents = "";
+          }
         }
       },
       onFocusChange(zone) {
