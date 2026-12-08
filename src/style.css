@@ -550,13 +550,19 @@ h2 em {
   left: 50%;
   transform: translateX(-50%);
   bottom: 30px;
-  display: inline-flex;
+  display: block;
   align-items: center;
   gap: 10px;
   font-size: 0.66rem;
   letter-spacing: 0.04em;
   color: var(--muted);
   pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .hero__hint {
+    display: none;
+  }
 }
 
 .hero__hint-dot {
@@ -1802,31 +1808,5 @@ h2 em {
   }
 }
 
-/* =========================================================
-   Reduced motion
-   ========================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-  }
-
-  .cursor {
-    display: none !important;
-  }
-}
+/* ================= KONTAK ================= */
 

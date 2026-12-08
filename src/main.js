@@ -157,7 +157,9 @@ function initScene() {
   } catch (error) {
     console.warn("Masterplan 3D tidak dapat dimuat:", error);
     scene = null;
-    $$(".marker").forEach((el) => el.classList.add("is-visible"));
+    // Hide markers and show fallback
+    $$(".marker").forEach((el) => el.classList.remove("is-visible"));
+    fallbackWrapper.classList.add("is-visible");
   }
 }
 
@@ -188,6 +190,25 @@ panelReset?.addEventListener("click", resetView);
 panelCta?.addEventListener("click", () => {
   if (activeId) setInterest(activeId);
   closePanel();
+});
+
+$$(".hero__option").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    let zoneId;
+    if (btn.classList.contains("hero__option--sewa")) zoneId = "kost";
+    else if (btn.classList.contains("hero__option--invest")) zoneId = "ruko";
+    else if (btn.classList.contains("hero__option--rumah")) zoneId = "aria";
+    else zoneId = "kost";
+    
+    selectZone(zoneId, { scroll: true, interest: true });
+    // Set the interest form value
+    if (interestSelect) {
+      const mapping = { kost: "Cozy Kost", ruko: "Ruko Signature", aria: "Cluster Aria" };
+      interestSelect.value = mapping[zoneId] || "";
+    }
+    // Close hero options mobile menu if open
+    body.classList.remove("hero-options-open");
+  });
 });
 
 $$("[data-zoom]").forEach((btn) => {
@@ -300,26 +321,79 @@ if (finePointer && !reduceMotion) {
 
 /* ---------------- form ---------------- */
 
+function formatWA (val) {
+  const digits = val.replace(/\D/g, '')
+  if (digits.length > 10 && digits.startsWith('62')) return '+' + digits
+  if (digits.length >= 10 && !digits.startsWith('62')) {
+    const country = digits.slice(0, 2)
+    const number = digits.slice(2)
+    return '+' + country + number
+  }
+  return val
+}
+
+function validateContact (val) {
+  const cleaned = val.replace(/\s/g, '')
+  // WhatsApp Indonesia: starts with 628 and 8-13 digits total
+  const whatsApp = /^(\+628|0)8[0-9]{8,12}$/.test(cleaned.replace(/^\+/, ''))
+  // Email pattern
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)
+  return whatsApp || email
+}
+
+function sendToCRM (data) {
+  // Placeholder for real endpoint - replace with your API URL
+  const endpoint = 'https://api.example.com/contact'
+  fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+    .then(res => res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)))
+    .then(() => {
+      formStatus.textContent = "Permintaan terkirim. Tim marketing akan menghubungi Anda dalam 24 jam."
+      form.reset()
+      if (interestSelect) interestSelect.value = ""
+    })
+    .catch(() => {
+      formStatus.textContent = "Gagal mengirim permintaan. Silakan coba lagi atau hubungi kami melalui WhatsApp: 0812-1234-5678"
+    })
+}
+
 form?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const name = form.elements.name;
-  const contact = form.elements.contact;
+  e.preventDefault()
+  const name = form.elements.name
+  const contact = form.elements.contact
 
   if (!name.value.trim()) {
-    formStatus.textContent = "Nama belum diisi.";
-    name.focus();
-    return;
+    formStatus.textContent = "Nama belum diisi."
+    name.focus()
+    return
   }
   if (!contact.value.trim()) {
-    formStatus.textContent = "Isi WhatsApp atau email supaya kami bisa menghubungi.";
-    contact.focus();
-    return;
+    formStatus.textContent = "Isi WhatsApp atau email supaya kami bisa menghubungi."
+    contact.focus()
+    return
   }
 
-  const chosen = form.elements.interest?.value || "Haven Township";
-  formStatus.textContent = `Terima kasih, ${name.value.trim().split(" ")[0]}. Permintaan untuk ${chosen} sudah kami catat — tim marketing akan menghubungi ${contact.value.trim()} dalam 1×24 jam.`;
-  form.reset();
-  if (interestSelect) interestSelect.value = "Cozy Kost";
+  // Validate format
+  const contactClean = formatWA(contact.value.trim())
+  if (!validateContact(contactClean)) {
+    formStatus.textContent = "Format nomor WhatsApp atau email tidak valid. Contoh: 0812-1234-5678 atau nama@email.com"
+    contact.focus()
+    return
+  }
+
+  const chosen = form.elements.interest?.value || "Haven Township"
+  const data = {
+    name: name.value.trim(),
+    contact: contactClean,
+    interest: chosen,
+    timestamp: new Date().toISOString()
+  }
+
+  // Send to real endpoint
+  sendToCRM(data)
 });
 
 /* ---------------- boot ---------------- */

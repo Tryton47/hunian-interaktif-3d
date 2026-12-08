@@ -149,8 +149,8 @@ export function createTownshipScene(canvas, options = {}) {
   const overview = () => {
     const m = mobileQuery.matches || canvas.clientWidth < 780;
     return m
-      ? { pos: [0, 152, 288], target: [2, 0, -6], fov: 50 }
-      : { pos: [10, 100, 152], target: [0, 0, -6], fov: 40 };
+      ? { pos: [0, 120, 200], target: [2, 0, -6], fov: 50 }
+      : { pos: [10, 100, 152], target: [8, 0, -6], fov: 40 };
   };
 
   let flight = null;

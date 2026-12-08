@@ -1,9 +1,9 @@
 {
-  "name": "haven-estate-3d",
+  "name": "haven-township-3d",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Landing page agen properti 3D interaktif — Haven Estate",
+  "description": "Landing page agen properti 3D interaktif — Haven Township",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
