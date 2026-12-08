@@ -677,7 +677,7 @@ export function createWorld() {
 
     /* ---------------- running trail + lake ---------------- */
     const trackZone = zoneGroup("track");
-    trackZone.position.set(13, 0, 2);
+    trackZone.position.set(13, 0, 5);
     const ringGeo = new THREE.RingGeometry(10.0, 13.0, 80);
     geos.push(ringGeo);
     const ring = new THREE.Mesh(ringGeo, track);
@@ -723,7 +723,7 @@ export function createWorld() {
 
     /* ---------------- playground ---------------- */
     const playZone = zoneGroup("play");
-    playZone.position.set(8.5, 0, 5.5);
+    playZone.position.set(8.5, 0, 8.5);
     box(15, 0.06, 11, sand, 8, 0.03, 30, { cast: false });
     // low timber border
     box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { cast: false });
