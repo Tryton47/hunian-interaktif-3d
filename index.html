@@ -95,6 +95,11 @@
             </a>
             <a class="btn btn--ghost" href="#kontak" data-magnetic>Jadwalkan survei</a>
           </div>
+          <div class="hero__options" data-reveal style="--d: 0.28s" aria-label="Pilih tujuan kunjungan">
+            <button class="hero__option hero__option--sewa" type="button">Hunian sewa</button>
+            <button class="hero__option hero__option--invest" type="button">Investasi komersial</button>
+            <button class="hero__option hero__option--rumah" type="button">Rumah keluarga</button>
+          </div>
         </div>
 
         <div class="markers" id="markers" aria-label="Titik kawasan">
@@ -152,7 +157,8 @@
 
         <p class="hero__hint">
           <span class="hero__hint-dot" aria-hidden="true"></span>
-          Tarik untuk memutar · Klik titik untuk fokus
+          <span class="hero__hint-desktop">Tarik untuk memutar · Klik titik untuk fokus</span>
+          <span class="hero__hint-mobile">Ketuk titik untuk detail</span>
         </p>
 
         <div class="zone-tip" id="zoneTip" aria-hidden="true"></div>
@@ -505,24 +511,14 @@
       <section class="section" id="kontak">
         <div class="cta wrap" data-reveal>
           <div class="cta__copy">
-            <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Marketing gallery</p>
+            <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Jadwal kunjungan</p>
             <h2>Mari lihat <em>kawasan ini</em> dari dekat.</h2>
             <p class="cta__lede">
-              Tim kami mengantar langsung ke lokasi, menunjukkan unit contoh, dan
-              menjelaskan skema pembayaran tanpa tekanan.
+              Temui tim kami di Indonesia Convention Exhibition (ICE), BSD. Kami antar
+              langsung ke lokasi, menunjukkan unit contoh, dan menjelaskan skema
+              pembayaran tanpa tekanan.
             </p>
             <p class="cta__note">Atau WhatsApp: <a href="https://wa.me/6281234567890">0812-1234-5678</a></p>
-      <div class="hero__options" aria-label="Pilih tipe kunjungan">
-        <button class="hero__option hero__option--sewa" type="button" aria-label="Hunian sewa">
-          <span>Hunian sewa</span>
-        </button>
-        <button class="hero__option hero__option--invest" type="button" aria-label="Investasi komersial">
-          <span>Investasi komersial</span>
-        </button>
-        <button class="hero__option hero__option--rumah" type="button" aria-label="Rumah keluarga">
-          <span>Rumah keluarga</span>
-        </button>
-      </div>
             <ul class="cta__hours">
               <li><span>Senin–Jumat</span><span>09.00–18.00</span></li>
               <li><span>Sabtu–Minggu</span><span>09.00–20.00</span></li>
@@ -541,6 +537,7 @@
             <label>
               <span>Minat</span>
               <select name="interest" id="interest">
+                <option value="">Pilih minat...</option>
                 <option value="Cozy Kost">Cozy Kost — hunian sewa</option>
                 <option value="Ruko Signature">Ruko Signature — komersial</option>
                 <option value="Cluster Aria">Cluster Aria — rumah tapak</option>

@@ -141,11 +141,26 @@ function initScene() {
         tip.classList.add("is-visible");
       },
       onMarkers(list) {
+        // simple overlap avoidance in percentage space
+        const placed = [];
         for (const m of list) {
           const el = markerEls.get(m.id);
           if (!el) continue;
-          el.style.left = `${m.x}%`;
-          el.style.top = `${m.y}%`;
+          let x = m.x;
+          let y = m.y;
+          if (m.visible) {
+            for (const p of placed) {
+              const dx = x - p.x;
+              const dy = y - p.y;
+              if (Math.abs(dx) < 10 && Math.abs(dy) < 7) {
+                y = p.y + 7; // nudge down
+                x = p.x + (dx >= 0 ? 2 : -2);
+              }
+            }
+            placed.push({ x, y });
+          }
+          el.style.left = `${x}%`;
+          el.style.top = `${y}%`;
           el.classList.toggle("is-visible", m.visible);
           el.classList.toggle("is-active", m.active);
         }
