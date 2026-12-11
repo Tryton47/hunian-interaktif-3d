@@ -6,8 +6,8 @@ import * as THREE from "three";
    ========================================================= */
 
 const SKIN = [0xd9b08c, 0xc08e66, 0x8d5f43, 0xe4c3a2];
-const SHIRT = [0xc9c1ad, 0x6b7c6d, 0x9a5f46, 0x46605e, 0xd8cfbd, 0x7a6a58];
-const PANTS = [0x3e423c, 0x2f3330, 0x6a6459, 0x4b5450];
+const SHIRT = [0xc9c1ad, 0x6b7c6d, 0x9a5f46, 0x46605e, 0xd8cfbd, 0x7a6a58, 0x5b86e2, 0x5f765f];
+const PANTS = [0x3e423c, 0x2f3330, 0x6a6459, 0x4b5450, 0x8a7c6e];
 const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createActors({ root, refs }) {
@@ -78,7 +78,7 @@ export function createActors({ root, refs }) {
       add(new THREE.BoxGeometry(0.14, 0.8, 0.16), std(pants, { roughness: 0.95 }), 0, -0.4, 0, {
         parent: legPivot,
       });
-      add(new THREE.BoxGeometry(0.15, 0.09, 0.26), std(0x2a2c28, { roughness: 1 }), 0, -0.8, 0.05, {
+      add(new THREE.BoxGeometry(0.15, 0.09, 0.26), std(0x3e423c, { roughness: 1 }), 0, -0.8, 0.05, {
         parent: legPivot,
       });
       legs.push(legPivot);
@@ -378,7 +378,7 @@ export function createActors({ root, refs }) {
   }
 
   /* ---------------- birds ---------------- */
-  const birdMat = std(0x3f4640, { roughness: 0.9 });
+  const birdMat = std(0x3f4640, { roughness: 0.88 });
   const wingGeo = new THREE.BoxGeometry(0.62, 0.05, 0.2);
   const bodyGeo = new THREE.BoxGeometry(0.13, 0.08, 0.46);
   geos.push(wingGeo, bodyGeo);
@@ -428,23 +428,23 @@ export function createActors({ root, refs }) {
   const makeCar = (color) => {
     const g = new THREE.Group();
     root.add(g);
-    const paint = std(color, { roughness: 0.28, metalness: 0.35 });
+    const paint = std(color, { roughness: 0.25, metalness: 0.38 });
     add(new THREE.BoxGeometry(4.3, 0.6, 1.85), paint, 0, 0.62, 0, { parent: g });
     add(new THREE.BoxGeometry(2.35, 0.55, 1.62), paint, -0.15, 1.16, 0, { parent: g });
-    add(new THREE.BoxGeometry(2.15, 0.36, 1.66), std(0x22302e, { roughness: 0.15, metalness: 0.3 }), -0.15, 1.19, 0, {
+    add(new THREE.BoxGeometry(2.15, 0.36, 1.66), std(0x22302e, { roughness: 0.12, metalness: 0.35 }), -0.15, 1.19, 0, {
       parent: g,
       cast: false,
     });
     [[-1.35, 0.86], [1.38, 0.86], [-1.35, -0.86], [1.38, -0.86]].forEach(([x, z]) => {
-      const w = add(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 12), std(0x24261f, { roughness: 0.95 }), x, 0.35, z, {
+      const w = add(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 12), std(0x24261f, { roughness: 0.93 }), x, 0.35, z, {
         parent: g,
       });
       w.rotation.x = Math.PI / 2;
     });
-    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.7 }), 2.16, 0.64, 0.45, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.7 }), 2.16, 0.64, -0.45, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 }), -2.16, 0.66, 0.5, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 }), -2.16, 0.66, -0.5, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.65 }), 2.16, 0.64, 0.45, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.65 }), 2.16, 0.64, -0.45, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.45 }), -2.16, 0.66, 0.5, { parent: g, cast: false });
+    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.45 }), -2.16, 0.66, -0.5, { parent: g, cast: false });
     return g;
   };
 
