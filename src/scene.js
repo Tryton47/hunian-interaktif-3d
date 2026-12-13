@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ZONES, ZONE_MAP } from "./township/data.js";
 import { createWorld } from "./township/world.js";
 import { createActors } from "./township/actors.js";
@@ -46,22 +46,16 @@ export function createTownshipScene(canvas, options = {}) {
   scene.environment = envTex;
   envScene.dispose();
 
-  // Post-processing (subtle archviz polish)
+  // Post-processing: crisp render + subtle bloom + proper ACES/sRGB OutputPass
   const composer = new EffectComposer(renderer);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
-  const ssaoPass = new SSAOPass(scene, camera, 1, 1);
-  ssaoPass.kernelRadius = 0.6;
-  ssaoPass.minDistance = 0.0015;
-  ssaoPass.maxDistance = 0.08;
-  ssaoPass.output = SSAOPass.OUTPUT.Default;
-  composer.addPass(ssaoPass);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.06, 0.35, 0.96);
   composer.addPass(bloomPass);
   if (mobileQuery.matches) {
-    ssaoPass.enabled = false;
     bloomPass.strength = 0.04;
   }
+  composer.addPass(new OutputPass());
 
   /* ---------------- sky ---------------- */
   const skyUniforms = {
@@ -481,11 +475,10 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0xffc98a);
       world.mats.glass.emissiveIntensity = 0.38;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.1;
-      renderer.toneMappingExposure = 1.02;
+      renderer.toneMappingExposure = 0.96;
       bloomPass.strength = 0.18;
       bloomPass.threshold = 0.88;
       bloomPass.radius = 0.48;
-      ssaoPass.kernelRadius = 0.5;
     } else {
       skyUniforms.topColor.value.setHex(0xb8ced2);
       skyUniforms.bottomColor.value.setHex(0xf3ecda);
@@ -507,11 +500,10 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0x000000);
       world.mats.glass.emissiveIntensity = 0;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 0.0;
-      renderer.toneMappingExposure = 1.04;
+      renderer.toneMappingExposure = 1.0;
       bloomPass.strength = 0.06;
       bloomPass.threshold = 0.96;
       bloomPass.radius = 0.35;
-      ssaoPass.kernelRadius = 0.6;
     }
   };
 

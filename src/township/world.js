@@ -18,35 +18,40 @@ function canvasTexture(draw, size = 256) {
 
 function grassTexture() {
   const tex = canvasTexture((ctx, s) => {
-    ctx.fillStyle = "#7d8d64";
+    ctx.fillStyle = "#83936a";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2600; i += 1) {
+    // Soft mowing bands instead of harsh pixel static
+    ctx.fillStyle = "rgba(154, 170, 126, 0.08)";
+    for (let x = 0; x < s; x += 64) {
+      ctx.fillRect(x, 0, 32, s);
+    }
+    for (let i = 0; i < 600; i += 1) {
       const x = Math.random() * s;
       const y = Math.random() * s;
       const light = Math.random() > 0.5;
       ctx.fillStyle = light
-        ? `rgba(150, 166, 122, ${0.08 + Math.random() * 0.14})`
-        : `rgba(60, 76, 46, ${0.05 + Math.random() * 0.12})`;
-      ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 2);
+        ? `rgba(158, 174, 130, ${0.03 + Math.random() * 0.05})`
+        : `rgba(74, 90, 56, ${0.02 + Math.random() * 0.04})`;
+      ctx.fillRect(x, y, 2 + Math.random() * 4, 2 + Math.random() * 4);
     }
   }, 512);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(180, 180);
+  tex.repeat.set(90, 90);
   return tex;
 }
 
 function asphaltTexture() {
   const tex = canvasTexture((ctx, s) => {
-    ctx.fillStyle = "#51534c";
+    ctx.fillStyle = "#52544d";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 1800; i += 1) {
-      const v = 60 + Math.random() * 50;
-      ctx.fillStyle = `rgba(${v}, ${v + 2}, ${v - 2}, ${0.05 + Math.random() * 0.14})`;
-      ctx.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5);
+    for (let i = 0; i < 650; i += 1) {
+      const v = 72 + Math.random() * 24;
+      ctx.fillStyle = `rgba(${v}, ${v + 1}, ${v - 1}, ${0.03 + Math.random() * 0.06})`;
+      ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
     }
   }, 256);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(10, 10);
+  tex.repeat.set(8, 8);
   return tex;
 }
 

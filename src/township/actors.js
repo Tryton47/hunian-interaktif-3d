@@ -824,7 +824,7 @@ export function createActors({ root, refs }) {
   const rippleMat = new THREE.MeshBasicMaterial({
     color: 0xeefaf8,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.24,
     depthWrite: false,
   });
   mats.push(rippleMat);
@@ -922,9 +922,9 @@ export function createActors({ root, refs }) {
       m.receiveShadow = false;
       cg.add(m);
     }
-    const cx = -130 + i * 48;
-    const cy = 66 + (i % 3) * 6;
-    const cz = -95 + (i % 2) * 55 + (i - 2) * 12;
+    const cx = -140 + i * 54;
+    const cy = 38 + (i % 3) * 6;
+    const cz = -170 - (i % 2) * 32;
     cg.position.set(cx, cy, cz);
     root.add(cg);
     clouds.push({ g: cg, speed: 1.2 + (i % 3) * 0.35, baseY: cy, phase: i * 1.3 });
