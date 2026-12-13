@@ -2,13 +2,48 @@ import * as THREE from "three";
 
 /* =========================================================
    Haven Township — living layer
-   People, gardener, joggers, kids, cars, moving props
+   Articulated people, biomechanical gait, sculpted vehicles,
+   soaring birds, and reactive playground props.
    ========================================================= */
 
 const SKIN = [0xd9b08c, 0xc08e66, 0x8d5f43, 0xe4c3a2];
 const SHIRT = [0xc9c1ad, 0x6b7c6d, 0x9a5f46, 0x46605e, 0xd8cfbd, 0x7a6a58, 0x5b86e2, 0x5f765f];
 const PANTS = [0x3e423c, 0x2f3330, 0x6a6459, 0x4b5450, 0x8a7c6e];
+const HAIR = [0x2d2a24, 0x3b2f26, 0x1f1e1c, 0x523f31];
 const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const wrapAngle = (v) => {
+  while (v > Math.PI) v -= Math.PI * 2;
+  while (v < -Math.PI) v += Math.PI * 2;
+  return v;
+};
+
+// Build a closed path with smooth rounded corners
+function buildRoundedLoop(points, radius = 3.0) {
+  const pts = points.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const n = pts.length;
+  const corners = pts.map((cur, i) => {
+    const prev = pts[(i - 1 + n) % n];
+    const next = pts[(i + 1) % n];
+    const inDir = new THREE.Vector3().subVectors(prev, cur).normalize();
+    const outDir = new THREE.Vector3().subVectors(next, cur).normalize();
+    const r = Math.min(radius, prev.distanceTo(cur) * 0.35, next.distanceTo(cur) * 0.35);
+    return {
+      cur,
+      a: cur.clone().addScaledVector(inDir, r),
+      b: cur.clone().addScaledVector(outDir, r),
+    };
+  });
+  const curve = new THREE.CurvePath();
+  for (let i = 0; i < n; i += 1) {
+    const next = corners[(i + 1) % n];
+    if (corners[i].b.distanceToSquared(next.a) > 1e-4) {
+      curve.add(new THREE.LineCurve3(corners[i].b, next.a));
+    }
+    curve.add(new THREE.QuadraticBezierCurve3(next.a, next.cur, next.b));
+  }
+  return curve;
+}
 
 export function createActors({ root, refs }) {
   const geos = [];
@@ -16,8 +51,13 @@ export function createActors({ root, refs }) {
   const matCache = new Map();
   const actors = [];
 
+  const trackGeo = (geo) => {
+    geos.push(geo);
+    return geo;
+  };
+
   const std = (color, opts = {}) => {
-    const key = `${color}-${opts.roughness ?? 0.8}-${opts.metalness ?? 0}`;
+    const key = `${color}-${opts.roughness ?? 0.8}-${opts.metalness ?? 0}-${opts.emissive ?? 0}-${opts.emissiveIntensity ?? 0}`;
     if (matCache.has(key)) return matCache.get(key);
     const m = new THREE.MeshStandardMaterial({
       color,
@@ -30,8 +70,7 @@ export function createActors({ root, refs }) {
     return m;
   };
 
-  const add = (geo, material, x, y, z, opts = {}) => {
-    geos.push(geo);
+  const makeMesh = (geo, material, x = 0, y = 0, z = 0, opts = {}) => {
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, y, z);
     if (opts.ry) mesh.rotation.y = opts.ry;
@@ -43,141 +82,253 @@ export function createActors({ root, refs }) {
     return mesh;
   };
 
+  /* ---------------- shared geometries for people ---------------- */
+  const personGeos = {
+    torso: trackGeo(new THREE.CapsuleGeometry(0.185, 0.38, 5, 10)),
+    pelvis: trackGeo(new THREE.CapsuleGeometry(0.16, 0.1, 4, 8)),
+    head: trackGeo(new THREE.SphereGeometry(0.175, 14, 10)),
+    hair: trackGeo(new THREE.SphereGeometry(0.182, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62)),
+    thigh: trackGeo(new THREE.CapsuleGeometry(0.072, 0.28, 4, 8)),
+    shin: trackGeo(new THREE.CapsuleGeometry(0.056, 0.28, 4, 8)),
+    shoe: trackGeo(new THREE.CapsuleGeometry(0.058, 0.11, 4, 8)),
+    upperArm: trackGeo(new THREE.CapsuleGeometry(0.052, 0.21, 4, 8)),
+    forearm: trackGeo(new THREE.CapsuleGeometry(0.044, 0.19, 4, 8)),
+    hand: trackGeo(new THREE.SphereGeometry(0.052, 8, 6)),
+  };
+
   const makePerson = (opts = {}) => {
     const skin = opts.skin ?? SKIN[Math.floor(Math.random() * SKIN.length)];
     const shirt = opts.shirt ?? SHIRT[Math.floor(Math.random() * SHIRT.length)];
     const pants = opts.pants ?? PANTS[Math.floor(Math.random() * PANTS.length)];
+    const hair = opts.hair ?? HAIR[Math.floor(Math.random() * HAIR.length)];
     const scale = opts.scale ?? 1;
+
     const g = new THREE.Group();
     g.scale.setScalar(scale);
     root.add(g);
 
-    const body = add(
-      new THREE.CapsuleGeometry(0.21, 0.5, 4, 10),
-      std(shirt, { roughness: 0.9 }),
-      0,
-      1.28,
-      0,
-      { parent: g },
-    );
-    const head = add(new THREE.SphereGeometry(0.2, 14, 10), std(skin, { roughness: 0.85 }), 0, 1.9, 0, {
-      parent: g,
-    });
-    add(new THREE.SphereGeometry(0.205, 12, 8), std(0x2d2a24, { roughness: 1 }), 0, 1.98, 0.02, {
-      parent: g,
-      cast: false,
-    });
-    head.position.y = 1.9;
+    const shirtMat = std(shirt, { roughness: 0.88 });
+    const pantsMat = std(pants, { roughness: 0.92 });
+    const skinMat = std(skin, { roughness: 0.82 });
+    const shoeMat = std(0x363934, { roughness: 0.95 });
+    const hairMat = std(hair, { roughness: 0.95 });
 
+    // Pelvis is the center of mass (y = 0.88)
+    const pelvis = new THREE.Group();
+    pelvis.position.y = 0.88;
+    g.add(pelvis);
+    makeMesh(personGeos.pelvis, pantsMat, 0, 0.02, 0, { parent: pelvis, rz: Math.PI / 2 });
+
+    // Spine / upper body counter-rotates against pelvis
+    const spine = new THREE.Group();
+    spine.position.y = 0.08;
+    pelvis.add(spine);
+    const torso = makeMesh(personGeos.torso, shirtMat, 0, 0.3, 0, { parent: spine });
+
+    // Head + hair cap
+    const head = new THREE.Group();
+    head.position.y = 0.78;
+    spine.add(head);
+    makeMesh(personGeos.head, skinMat, 0, 0, 0, { parent: head });
+    makeMesh(personGeos.hair, hairMat, 0, 0.02, -0.015, { parent: head, rx: -0.18, cast: false });
+
+    // Articulated 2-segment legs & arms
     const legs = [];
+    const knees = [];
+    const ankles = [];
     const arms = [];
-    for (let i = 0; i < 2; i += 1) {
-      const legPivot = new THREE.Group();
-      legPivot.position.set(i ? 0.12 : -0.12, 0.86, 0);
-      g.add(legPivot);
-      add(new THREE.BoxGeometry(0.14, 0.8, 0.16), std(pants, { roughness: 0.95 }), 0, -0.4, 0, {
-        parent: legPivot,
-      });
-      add(new THREE.BoxGeometry(0.15, 0.09, 0.26), std(0x3e423c, { roughness: 1 }), 0, -0.8, 0.05, {
-        parent: legPivot,
-      });
-      legs.push(legPivot);
+    const elbows = [];
 
-      const armPivot = new THREE.Group();
-      armPivot.position.set(i ? 0.27 : -0.27, 1.52, 0);
-      g.add(armPivot);
-      add(new THREE.BoxGeometry(0.1, 0.62, 0.12), std(shirt, { roughness: 0.9 }), 0, -0.3, 0, {
-        parent: armPivot,
-      });
-      add(new THREE.SphereGeometry(0.075, 8, 6), std(skin, { roughness: 0.85 }), 0, -0.63, 0, {
-        parent: armPivot,
-      });
-      arms.push(armPivot);
+    for (let i = 0; i < 2; i += 1) {
+      const side = i ? 1 : -1;
+
+      // Hip -> Thigh -> Knee -> Shin -> Ankle -> Shoe
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.1, 0, 0);
+      pelvis.add(hip);
+      makeMesh(personGeos.thigh, pantsMat, 0, -0.2, 0, { parent: hip });
+
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.4, 0);
+      hip.add(knee);
+      makeMesh(personGeos.shin, pantsMat, 0, -0.21, 0, { parent: knee });
+
+      const ankle = new THREE.Group();
+      ankle.position.set(0, -0.42, 0);
+      knee.add(ankle);
+      makeMesh(personGeos.shoe, shoeMat, 0, -0.01, 0.05, { parent: ankle, rx: Math.PI / 2 });
+
+      legs.push(hip);
+      knees.push(knee);
+      ankles.push(ankle);
+
+      // Shoulder -> UpperArm -> Elbow -> Forearm -> Hand
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.24, 0.56, 0);
+      spine.add(shoulder);
+      makeMesh(personGeos.upperArm, shirtMat, 0, -0.15, 0, { parent: shoulder });
+
+      const elbow = new THREE.Group();
+      elbow.position.set(0, -0.3, 0);
+      shoulder.add(elbow);
+      makeMesh(personGeos.forearm, skinMat, 0, -0.14, 0, { parent: elbow });
+      makeMesh(personGeos.hand, skinMat, 0, -0.28, 0, { parent: elbow, cast: false });
+
+      arms.push(shoulder);
+      elbows.push(elbow);
     }
 
     return {
       group: g,
-      body,
+      pelvis,
+      spine,
+      body: torso,
       head,
       legs,
+      knees,
+      ankles,
       arms,
-      // gait state: cycle is driven by distance walked, so feet never slide
+      elbows,
       cycle: Math.random() * Math.PI * 2,
       amp: 0,
       lean: 0,
-      stride: 1.7 * scale,
+      stride: 1.65 * scale,
     };
   };
 
-  const wrapAngle = (v) => {
-    while (v > Math.PI) v -= Math.PI * 2;
-    while (v < -Math.PI) v += Math.PI * 2;
-    return v;
-  };
-
+  /* ---------------- biomechanical gait animation ---------------- */
+  // Note: person faces +Z. Positive rotation.x swings limb backward (-Z),
+  // negative rotation.x swings limb forward (+Z).
+  // Anatomical knee bend = positive rx; anatomical elbow bend = negative rx.
   const animateWalk = (p, dt, opts = {}) => {
-    const { moving = true, turn = 0, amp = 1, lean = 0, hop = 0, bob = 0.03 } = opts;
-    // ease the gait in and out so nobody snaps from statue to sprint
+    const {
+      moving = true,
+      turn = 0,
+      amp = 1,
+      lean = 0,
+      hop = 0,
+      bob = 0.028,
+      run = false,
+    } = opts;
+
     p.amp += ((moving ? 1 : 0) - p.amp) * Math.min(1, dt * 8);
     const a = p.amp;
     const s = Math.sin(p.cycle);
     const c = Math.cos(p.cycle);
 
-    p.legs[0].rotation.x = s * 0.52 * a;
-    p.legs[1].rotation.x = -s * 0.52 * a;
-    p.arms[0].rotation.x = -s * 0.4 * a * amp;
-    p.arms[1].rotation.x = s * 0.4 * a * amp;
+    const hipSwing = run ? 0.68 : 0.46;
+    const kneeFlex = run ? 1.15 : 0.68;
+    const armSwing = run ? 0.62 : 0.36;
+    const elbowBase = run ? 1.25 : 0.24;
 
-    p.body.rotation.x = lean * a;
-    p.body.rotation.z = s * 0.03 * a;
-    p.head.rotation.x = lean * a * 0.5;
-    p.head.rotation.z = -s * 0.045 * a;
+    // Legs: hip swing + natural swing-phase knee bend + ankle pitch
+    p.legs[0].rotation.x = s * hipSwing * a;
+    p.legs[1].rotation.x = -s * hipSwing * a;
 
-    // lean into corners instead of pivoting like a turret
-    p.lean += (turn * 0.085 - p.lean) * Math.min(1, dt * 5);
+    // Knee bends when leg swings forward (leg0 forward velocity when c > 0? Wait:
+    // d/dt(sin) = cos. At cycle=0, sin=0 and increasing -> leg0 moving +rx (back).
+    // At cycle=PI, sin=0 and decreasing -> leg0 moving -rx (forward, c = -1).
+    // So leg0 swings forward when c < 0; leg1 swings forward when c > 0.)
+    const k0 = 0.05 + Math.max(0, -c) * kneeFlex;
+    const k1 = 0.05 + Math.max(0, c) * kneeFlex;
+    p.knees[0].rotation.x = k0 * a;
+    p.knees[1].rotation.x = k1 * a;
+
+    p.ankles[0].rotation.x = (-s * 0.18 - k0 * 0.25) * a;
+    p.ankles[1].rotation.x = (s * 0.18 - k1 * 0.25) * a;
+
+    // Arms: opposite to legs, with natural elbow flexion + follow-through
+    p.arms[0].rotation.x = -s * armSwing * a * amp;
+    p.arms[1].rotation.x = s * armSwing * a * amp;
+    p.arms[0].rotation.z = 0.06 + 0.03 * a;
+    p.arms[1].rotation.z = -0.06 - 0.03 * a;
+
+    // Forearm bends more on forward swing (-rx)
+    p.elbows[0].rotation.x = -(elbowBase + Math.max(0, s) * (run ? 0.35 : 0.26)) * a;
+    p.elbows[1].rotation.x = -(elbowBase + Math.max(0, -s) * (run ? 0.35 : 0.26)) * a;
+
+    // Pelvis & Spine counter-rotation (eliminates robotic stiffness)
+    p.pelvis.position.y = 0.88 + (Math.abs(c) * (bob + hop) - 0.022) * a;
+    p.pelvis.rotation.y = -s * (run ? 0.13 : 0.08) * a;
+    p.pelvis.rotation.z = s * 0.035 * a;
+
+    p.spine.rotation.x = lean * a;
+    p.spine.rotation.y = s * (run ? 0.16 : 0.11) * a;
+    p.spine.rotation.z = -s * 0.025 * a;
+
+    // Head stabilizes against torso twist
+    p.head.rotation.x = -lean * 0.4 * a + Math.sin(p.cycle * 2) * 0.02 * a;
+    p.head.rotation.y = -s * 0.04 * a;
+
+    // Lean smoothly into turns
+    p.lean += (turn * 0.095 - p.lean) * Math.min(1, dt * 5);
     p.group.rotation.z = p.lean;
-    p.group.position.y = Math.abs(c) * (bob + hop) * a;
   };
 
-  /* ---------------- pedestrians on sidewalks ---------------- */
-  const walker = (path, speed, opts = {}) => {
+  /* ---------------- pedestrians on smooth rounded sidewalks ---------------- */
+  const walker = (points, speed, opts = {}) => {
     const person = makePerson(opts);
+    const loop = buildRoundedLoop(points, opts.cornerRadius ?? 1.2);
+    const len = loop.getLength();
     const state = {
-      path,
-      i: 1,
-      speed,
-      pos: new THREE.Vector2(path[0][0], path[0][1]),
+      u: opts.startU ?? Math.random(),
+      pos: new THREE.Vector3(),
       yaw: 0,
       turn: 0,
+      pauseTimer: 0,
+      nextPause: 8 + Math.random() * 14,
     };
-    person.group.position.set(state.pos.x, 0, state.pos.y);
+
+    loop.getPointAt(state.u, state.pos);
+    const initTan = loop.getTangentAt(state.u);
+    state.yaw = Math.atan2(initTan.x, initTan.z);
+    person.group.position.copy(state.pos);
+    person.group.rotation.y = state.yaw;
+
     actors.push({
       update(t, dt) {
-        const target = path[state.i];
-        const dx = target[0] - state.pos.x;
-        const dz = target[1] - state.pos.y;
-        const dist = Math.hypot(dx, dz);
+        let moving = true;
         let step = 0;
-        if (dist < 0.35) {
-          state.i = (state.i + 1) % path.length;
-        } else {
-          const targetYaw = Math.atan2(dx, dz);
-          const diff = wrapAngle(targetYaw - state.yaw);
-          state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.35, -1, 1);
-          state.yaw += diff * Math.min(1, dt * 6.5);
-          // ease off the throttle when the path bends so corners feel natural
-          step = Math.min(dist, speed * dt * (1 - 0.4 * Math.abs(state.turn)));
-          state.pos.x += (dx / dist) * step;
-          state.pos.y += (dz / dist) * step;
+
+        if (opts.canPause) {
+          state.nextPause -= dt;
+          if (state.nextPause <= 0 && state.pauseTimer <= 0) {
+            state.pauseTimer = 1.6 + Math.random() * 1.8;
+            state.nextPause = 10 + Math.random() * 16;
+          }
+          if (state.pauseTimer > 0) {
+            state.pauseTimer -= dt;
+            moving = false;
+            // Subtle idle look-around while paused
+            person.head.rotation.y = Math.sin(t * 1.4) * 0.28;
+          }
         }
+
+        if (moving) {
+          const here = loop.getTangentAt(state.u);
+          const ahead = loop.getTangentAt((state.u + 0.015) % 1);
+          const bend = Math.acos(clampNum(here.dot(ahead), -1, 1));
+          const curSpeed = speed * (1 - Math.min(0.35, bend * 1.6));
+          step = curSpeed * dt;
+          state.u = (state.u + step / len) % 1;
+          loop.getPointAt(state.u, state.pos);
+
+          const targetYaw = Math.atan2(here.x, here.z);
+          const diff = wrapAngle(targetYaw - state.yaw);
+          state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.25, -1, 1);
+          state.yaw += diff * Math.min(1, dt * 7);
+        } else {
+          state.turn *= Math.max(0, 1 - dt * 6);
+        }
+
         person.cycle += (step / person.stride) * Math.PI * 2;
-        person.group.position.set(state.pos.x, 0, state.pos.y);
+        person.group.position.copy(state.pos);
         person.group.rotation.y = state.yaw;
         animateWalk(person, dt, {
-          moving: step > 0.0002,
+          moving,
           turn: state.turn,
           amp: 1,
-          bob: 0.028,
+          bob: 0.026,
         });
       },
     });
@@ -187,32 +338,34 @@ export function createActors({ root, refs }) {
   walker([[-8.2, 44], [-8.2, -36], [-6.2, -36], [-6.2, 44]], 1.35, {
     shirt: 0x6b7c6d,
     pants: 0x3e423c,
+    startU: 0.08,
   });
   walker([[8.2, -36], [8.2, 20], [6.2, 20], [6.2, -36]], 1.2, {
     shirt: 0xd8cfbd,
     pants: 0x4b5450,
+    startU: 0.35,
   });
   walker(
     [
       [-52, 16.8], [52, 16.8], [52, 18.6], [-52, 18.6],
     ],
     1.5,
-    { shirt: 0x9a5f46, pants: 0x2f3330 },
+    { shirt: 0x9a5f46, pants: 0x2f3330, startU: 0.15 },
   );
   walker(
     [
       [-52, 26.2], [-10, 26.2], [-10, 27.8], [-52, 27.8],
     ],
     1.15,
-    { shirt: 0x46605e, pants: 0x3e423c, scale: 0.96 },
+    { shirt: 0x46605e, pants: 0x3e423c, scale: 0.96, startU: 0.52 },
   );
   // pool deck stroll along the north walkway between clubhouse and pool
   walker(
     [
       [21, 3.0], [39, 3.0], [39, 3.9], [21, 3.9],
     ],
-    0.85,
-    { shirt: 0xd9b08c, pants: 0x4b5450, scale: 0.95 },
+    0.88,
+    { shirt: 0xd9b08c, pants: 0x4b5450, scale: 0.95, cornerRadius: 0.4, canPause: true, startU: 0.25 },
   );
   // cluster resident
   walker(
@@ -220,7 +373,7 @@ export function createActors({ root, refs }) {
       [30, -20], [30, -14], [44, -14], [44, -20], [38, -20], [38, -25], [30, -25],
     ],
     1.05,
-    { shirt: 0x7a6a58, pants: 0x2f3330 },
+    { shirt: 0x7a6a58, pants: 0x2f3330, canPause: true, startU: 0.4 },
   );
 
   /* ---------------- joggers on the trail ---------------- */
@@ -249,7 +402,15 @@ export function createActors({ root, refs }) {
         p.cycle += (dist / p.stride) * Math.PI * 2;
         p.group.position.set(x, 0, z);
         p.group.rotation.y = state.yaw;
-        animateWalk(p, dt, { moving: true, turn: state.turn, amp: 1.35, lean: 0.13, bob: 0.05 });
+        animateWalk(p, dt, {
+          moving: true,
+          turn: state.turn,
+          amp: 1.15,
+          lean: 0.16,
+          hop: 0.045,
+          bob: 0.03,
+          run: true,
+        });
       },
     });
   };
@@ -260,63 +421,67 @@ export function createActors({ root, refs }) {
   const gardener = makePerson({ shirt: 0x6b7c6d, pants: 0x3e423c, scale: 1 });
   gardener.group.position.set(-32.6, 0, 8.4);
   gardener.group.rotation.y = -1.9;
-  // watering can
+
+  // Watering can attached to right hand/forearm
   const can = new THREE.Group();
-  can.position.set(0.42, 1.05, 0.12);
-  gardener.group.add(can);
-  add(new THREE.CylinderGeometry(0.11, 0.13, 0.28, 10), std(0x7c817a, { metalness: 0.5, roughness: 0.4 }), 0, 0, 0, {
+  can.position.set(0.02, -0.28, 0.12);
+  gardener.elbows[1].add(can);
+  const metalMat = std(0x7c817a, { metalness: 0.55, roughness: 0.35 });
+  makeMesh(trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 0.26, 10)), metalMat, 0, 0, 0, {
     parent: can,
   });
-  add(new THREE.CylinderGeometry(0.02, 0.03, 0.34, 6), std(0x7c817a, { metalness: 0.5, roughness: 0.4 }), 0.14, 0.05, 0.16, {
+  makeMesh(trackGeo(new THREE.CylinderGeometry(0.02, 0.03, 0.32, 6)), metalMat, 0, 0.04, 0.18, {
     parent: can,
-    rx: 0.9,
+    rx: 0.95,
   });
 
-  // water drops as points
-  const DROPS = 34;
-  const dropGeo = new THREE.BufferGeometry();
+  // Parabolic gravity-driven water drops
+  const DROPS = 40;
+  const dropGeo = trackGeo(new THREE.BufferGeometry());
   const dropPos = new Float32Array(DROPS * 3);
   const dropSeed = new Float32Array(DROPS);
   for (let i = 0; i < DROPS; i += 1) {
     dropSeed[i] = Math.random();
-    dropPos[i * 3] = 0.5 + Math.random() * 0.5;
-    dropPos[i * 3 + 1] = 1.0 - Math.random() * 1.1;
-    dropPos[i * 3 + 2] = 0.2 + Math.random() * 0.3;
   }
   dropGeo.setAttribute("position", new THREE.BufferAttribute(dropPos, 3));
-  geos.push(dropGeo);
   const dropMat = new THREE.PointsMaterial({
-    color: 0x9fc9c5,
-    size: 0.045,
+    color: 0xa6d8d4,
+    size: 0.055,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.78,
     depthWrite: false,
   });
   mats.push(dropMat);
   const drops = new THREE.Points(dropGeo, dropMat);
   gardener.group.add(drops);
 
-  actorGardenerUpdate();
-  function actorGardenerUpdate() {
-    actors.push({
-      update(t) {
-        const sway = Math.sin(t * 2.2) * 0.16;
-        gardener.arms[1].rotation.x = -1.05 + sway;
-        gardener.arms[0].rotation.x = 0.08 + Math.sin(t * 0.9) * 0.04;
-        gardener.group.position.y = Math.abs(Math.sin(t * 1.1)) * 0.012;
-        const pos = dropGeo.attributes.position;
-        for (let i = 0; i < DROPS; i += 1) {
-          dropSeed[i] += 0.012;
-          if (dropSeed[i] > 1) dropSeed[i] = 0;
-          const k = dropSeed[i];
-          pos.array[i * 3] = 0.55 + k * 0.5;
-          pos.array[i * 3 + 1] = 1.0 - k * 1.0;
-          pos.array[i * 3 + 2] = 0.28 + Math.sin(k * 7 + i) * 0.12;
-        }
-        pos.needsUpdate = true;
-      },
-    });
-  }
+  actors.push({
+    update(t, dt) {
+      const sway = Math.sin(t * 1.8) * 0.14;
+      const breathe = Math.sin(t * 2.1) * 0.02;
+      gardener.spine.rotation.x = 0.08 + breathe;
+      gardener.spine.rotation.y = Math.sin(t * 0.9) * 0.12;
+      gardener.head.rotation.x = 0.18 + Math.sin(t * 1.3) * 0.04;
+      gardener.arms[1].rotation.x = -0.68 + sway;
+      gardener.elbows[1].rotation.x = -0.45 + Math.sin(t * 1.8) * 0.08;
+      gardener.arms[0].rotation.x = 0.08 + Math.sin(t * 0.9) * 0.05;
+      gardener.elbows[0].rotation.x = -0.25;
+      gardener.knees[0].rotation.x = 0.08;
+      gardener.knees[1].rotation.x = 0.08;
+
+      const pos = dropGeo.attributes.position;
+      for (let i = 0; i < DROPS; i += 1) {
+        dropSeed[i] = (dropSeed[i] + dt * 1.35) % 1;
+        const k = dropSeed[i];
+        const spread = ((i % 5) - 2) * 0.035;
+        // Parabolic trajectory from spout
+        pos.array[i * 3] = 0.24 + spread * k + Math.sin(t * 1.8) * 0.06;
+        pos.array[i * 3 + 1] = 1.05 + k * 0.12 - k * k * 1.15;
+        pos.array[i * 3 + 2] = 0.52 + k * 0.65;
+      }
+      pos.needsUpdate = true;
+    },
+  });
 
   /* ---------------- kids at the playground ---------------- */
   const kid = (offset, radius, speed, shirt) => {
@@ -337,14 +502,22 @@ export function createActors({ root, refs }) {
         const dist = Math.hypot(x - state.x, z - state.z);
         state.x = x;
         state.z = z;
-        const targetYaw = Math.atan2(-Math.sin(a) * radius, Math.cos(a) * radius * 0.72);
+        const dirSign = speed >= 0 ? 1 : -1;
+        const targetYaw = Math.atan2(-Math.sin(a) * radius * dirSign, Math.cos(a) * radius * 0.72 * dirSign);
         const diff = wrapAngle(targetYaw - state.yaw);
         state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.25, -1, 1);
         state.yaw += diff * Math.min(1, dt * 7);
         p.cycle += (dist / p.stride) * Math.PI * 2;
         p.group.position.set(x, 0, z);
         p.group.rotation.y = state.yaw;
-        animateWalk(p, dt, { moving: true, turn: state.turn, amp: 1.15, hop: 0.045, bob: 0.02 });
+        animateWalk(p, dt, {
+          moving: true,
+          turn: state.turn,
+          amp: 1.15,
+          hop: 0.05,
+          bob: 0.02,
+          run: true,
+        });
       },
     });
   };
@@ -352,17 +525,25 @@ export function createActors({ root, refs }) {
   kid(2.6, 4.4, -0.33, 0xa9503c);
   kid(4.4, 2.6, 0.5, 0x4f7d7d);
 
-  // kid on a spring rider, bouncing
+  // Kid on a spring rider, leaning back-and-forth with spring motion
   const rider = makePerson({ shirt: 0xc9a24d, pants: 0x3e423c, scale: 0.62 });
-  rider.group.position.set(19.7, 0.72, 30.7);
+  rider.group.position.set(19.7, 0.42, 30.7);
+  rider.legs[0].rotation.x = -0.75;
+  rider.legs[1].rotation.x = -0.75;
+  rider.knees[0].rotation.x = 0.85;
+  rider.knees[1].rotation.x = 0.85;
+  rider.arms[0].rotation.x = -0.65;
+  rider.arms[1].rotation.x = -0.65;
+  rider.elbows[0].rotation.x = -0.4;
+  rider.elbows[1].rotation.x = -0.4;
   actors.push({
     update(t) {
-      rider.group.position.y = 0.72 + Math.abs(Math.sin(t * 3.4)) * 0.08;
-      rider.group.rotation.z = Math.sin(t * 3.4) * 0.05;
-      rider.legs[0].rotation.x = 0.8;
-      rider.legs[1].rotation.x = 0.8;
-      rider.arms[0].rotation.x = 0.5;
-      rider.arms[1].rotation.x = 0.5;
+      const rock = Math.sin(t * 3.4);
+      rider.group.position.y = 0.42 + Math.abs(rock) * 0.06;
+      rider.group.rotation.x = rock * 0.16;
+      rider.group.rotation.z = Math.sin(t * 1.7) * 0.04;
+      rider.spine.rotation.x = -rock * 0.12;
+      rider.head.rotation.x = rock * 0.08;
     },
   });
 
@@ -370,44 +551,71 @@ export function createActors({ root, refs }) {
   if (refs.swings) {
     actors.push({
       update(t) {
-        refs.swings.forEach((s) => {
-          s.pivot.rotation.x = Math.sin(t * 1.5 + s.phase) * 0.12;
+        refs.swings.forEach((s, idx) => {
+          // Slight natural phase/frequency difference per swing
+          const freq = 1.45 + idx * 0.08;
+          s.pivot.rotation.x = Math.sin(t * freq + s.phase) * 0.16;
         });
       },
     });
   }
 
-  /* ---------------- birds ---------------- */
-  const birdMat = std(0x3f4640, { roughness: 0.88 });
-  const wingGeo = new THREE.BoxGeometry(0.62, 0.05, 0.2);
-  const bodyGeo = new THREE.BoxGeometry(0.13, 0.08, 0.46);
-  geos.push(wingGeo, bodyGeo);
+  /* ---------------- articulated soaring birds ---------------- */
+  const birdMat = std(0x3f4640, { roughness: 0.86 });
+  const birdGeos = {
+    body: trackGeo(new THREE.ConeGeometry(0.08, 0.46, 6)),
+    innerWing: trackGeo(new THREE.BoxGeometry(0.32, 0.03, 0.18)),
+    outerWing: trackGeo(new THREE.BoxGeometry(0.3, 0.02, 0.13)),
+    tail: trackGeo(new THREE.BoxGeometry(0.16, 0.02, 0.18)),
+  };
+  birdGeos.body.rotateX(Math.PI / 2);
+
   const flock = [];
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(bodyGeo, birdMat);
-    const left = new THREE.Mesh(wingGeo, birdMat);
-    const right = new THREE.Mesh(wingGeo, birdMat);
-    left.position.x = -0.33;
-    right.position.x = 0.33;
-    body.castShadow = left.castShadow = right.castShadow = false;
-    g.add(body, left, right);
-    g.scale.setScalar(2.2 + Math.random() * 1.1);
+    const body = makeMesh(birdGeos.body, birdMat, 0, 0, 0, { parent: g, cast: false });
+    makeMesh(birdGeos.tail, birdMat, 0, 0.01, -0.25, { parent: g, cast: false });
+
+    const leftInner = new THREE.Group();
+    leftInner.position.set(-0.04, 0.01, 0.02);
+    g.add(leftInner);
+    makeMesh(birdGeos.innerWing, birdMat, -0.16, 0, 0, { parent: leftInner, cast: false });
+
+    const leftOuter = new THREE.Group();
+    leftOuter.position.set(-0.32, 0, 0);
+    leftInner.add(leftOuter);
+    makeMesh(birdGeos.outerWing, birdMat, -0.15, 0, -0.02, { parent: leftOuter, cast: false });
+
+    const rightInner = new THREE.Group();
+    rightInner.position.set(0.04, 0.01, 0.02);
+    g.add(rightInner);
+    makeMesh(birdGeos.innerWing, birdMat, 0.16, 0, 0, { parent: rightInner, cast: false });
+
+    const rightOuter = new THREE.Group();
+    rightOuter.position.set(0.32, 0, 0);
+    rightInner.add(rightOuter);
+    makeMesh(birdGeos.outerWing, birdMat, 0.15, 0, -0.02, { parent: rightOuter, cast: false });
+
+    g.scale.setScalar(2.1 + Math.random() * 1.0);
     root.add(g);
     flock.push({
       g,
-      left,
-      right,
-      cx: -6 + (Math.random() - 0.5) * 26,
-      cz: -8 + (Math.random() - 0.5) * 26,
-      radius: 18 + Math.random() * 24,
-      height: 25 + Math.random() * 11,
+      body,
+      leftInner,
+      leftOuter,
+      rightInner,
+      rightOuter,
+      cx: -6 + (Math.random() - 0.5) * 28,
+      cz: -8 + (Math.random() - 0.5) * 28,
+      radius: 18 + Math.random() * 26,
+      height: 25 + Math.random() * 12,
       speed: 0.055 + Math.random() * 0.05,
       angle: Math.random() * Math.PI * 2,
-      flap: 4.5 + Math.random() * 3,
+      flap: 5.8 + Math.random() * 2.4,
       phase: Math.random() * 6.28,
     });
   }
+
   actors.push({
     update(t, dt) {
       for (const b of flock) {
@@ -415,107 +623,322 @@ export function createActors({ root, refs }) {
         const a = b.angle;
         const x = b.cx + Math.cos(a) * b.radius;
         const z = b.cz + Math.sin(a) * b.radius;
-        b.g.position.set(x, b.height + Math.sin(t * 0.45 + b.phase) * 0.9, z);
+
+        // Flap-then-glide envelope: alternate between active flapping and smooth soaring
+        const glideCycle = Math.sin(t * 0.45 + b.phase);
+        const flapAmp = clampNum((glideCycle + 0.35) * 1.4, 0.05, 1);
+
+        const soarY = Math.sin(t * 0.45 + b.phase) * 1.1;
+        b.g.position.set(x, b.height + soarY, z);
         b.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
-        const flap = Math.sin(t * b.flap + b.phase) * 0.5;
-        b.left.rotation.z = flap;
-        b.right.rotation.z = -flap;
+        // Bank gently inward while circling
+        b.g.rotation.z = 0.18 + Math.sin(t * 0.6 + b.phase) * 0.06;
+
+        const innerFlap = Math.sin(t * b.flap + b.phase) * 0.46 * flapAmp + (1 - flapAmp) * 0.12;
+        const outerFlap = Math.sin(t * b.flap + b.phase - 0.55) * 0.52 * flapAmp - (1 - flapAmp) * 0.08;
+
+        b.leftInner.rotation.z = -innerFlap;
+        b.rightInner.rotation.z = innerFlap;
+        b.leftOuter.rotation.z = -outerFlap;
+        b.rightOuter.rotation.z = outerFlap;
       }
     },
   });
 
-  /* ---------------- cars ---------------- */
-  const makeCar = (color) => {
+  /* ---------------- sculpted cars with spinning/steering wheels + suspension ---------------- */
+  const wheelTireGeo = trackGeo(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 16));
+  wheelTireGeo.rotateX(Math.PI / 2);
+  const wheelRimGeo = trackGeo(new THREE.CylinderGeometry(0.21, 0.21, 0.23, 12));
+  wheelRimGeo.rotateX(Math.PI / 2);
+  const wheelSpokeGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.05, 0.24));
+
+  const carBodyGeos = {
+    lower: trackGeo(new THREE.BoxGeometry(4.35, 0.52, 1.88)),
+    bumperFront: trackGeo(new THREE.BoxGeometry(0.22, 0.28, 1.82)),
+    bumperRear: trackGeo(new THREE.BoxGeometry(0.2, 0.28, 1.82)),
+    hoodSlope: trackGeo(new THREE.BoxGeometry(1.15, 0.14, 1.78)),
+    cabinSedan: trackGeo(new THREE.BoxGeometry(2.1, 0.52, 1.56)),
+    cabinSuv: trackGeo(new THREE.BoxGeometry(2.7, 0.56, 1.62)),
+    glassSedan: trackGeo(new THREE.BoxGeometry(1.94, 0.36, 1.6)),
+    glassSuv: trackGeo(new THREE.BoxGeometry(2.5, 0.38, 1.66)),
+    mirror: trackGeo(new THREE.BoxGeometry(0.12, 0.08, 0.18)),
+    headlight: trackGeo(new THREE.BoxGeometry(0.12, 0.14, 0.36)),
+    taillight: trackGeo(new THREE.BoxGeometry(0.08, 0.12, 0.36)),
+  };
+
+  const makeCar = (color, style = "sedan") => {
     const g = new THREE.Group();
     root.add(g);
-    const paint = std(color, { roughness: 0.25, metalness: 0.38 });
-    add(new THREE.BoxGeometry(4.3, 0.6, 1.85), paint, 0, 0.62, 0, { parent: g });
-    add(new THREE.BoxGeometry(2.35, 0.55, 1.62), paint, -0.15, 1.16, 0, { parent: g });
-    add(new THREE.BoxGeometry(2.15, 0.36, 1.66), std(0x22302e, { roughness: 0.12, metalness: 0.35 }), -0.15, 1.19, 0, {
-      parent: g,
+
+    const chassis = new THREE.Group();
+    g.add(chassis);
+
+    const paint = std(color, { roughness: 0.22, metalness: 0.42 });
+    const trim = std(0x232520, { roughness: 0.72, metalness: 0.1 });
+    const glassMat = std(0x202d2c, { roughness: 0.08, metalness: 0.45 });
+    const tireMat = std(0x22241f, { roughness: 0.92 });
+    const rimMat = std(0xc4c7c2, { roughness: 0.28, metalness: 0.78 });
+    const headMat = std(0xfff2cc, { emissive: 0xffdca0, emissiveIntensity: 0.7 });
+    const tailMat = std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 });
+
+    // Lower body + bumpers + subtle hood slope
+    makeMesh(carBodyGeos.lower, paint, 0, 0.58, 0, { parent: chassis });
+    makeMesh(carBodyGeos.bumperFront, trim, 2.16, 0.44, 0, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.bumperRear, trim, -2.14, 0.44, 0, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.hoodSlope, paint, 1.42, 0.86, 0, { parent: chassis, rz: -0.08, cast: false });
+
+    // Cabin (sedan vs suv)
+    const isSuv = style === "suv";
+    makeMesh(isSuv ? carBodyGeos.cabinSuv : carBodyGeos.cabinSedan, paint, isSuv ? -0.35 : -0.18, isSuv ? 1.12 : 1.08, 0, {
+      parent: chassis,
+    });
+    makeMesh(isSuv ? carBodyGeos.glassSuv : carBodyGeos.glassSedan, glassMat, isSuv ? -0.35 : -0.18, isSuv ? 1.13 : 1.09, 0, {
+      parent: chassis,
       cast: false,
     });
-    [[-1.35, 0.86], [1.38, 0.86], [-1.35, -0.86], [1.38, -0.86]].forEach(([x, z]) => {
-      const w = add(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 12), std(0x24261f, { roughness: 0.93 }), x, 0.35, z, {
-        parent: g,
-      });
-      w.rotation.x = Math.PI / 2;
+
+    // Side mirrors
+    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.94, 0.96, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.94, -0.96, { parent: chassis, cast: false });
+
+    // Headlights & taillights
+    makeMesh(carBodyGeos.headlight, headMat, 2.16, 0.64, 0.52, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.headlight, headMat, 2.16, 0.64, -0.52, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.taillight, tailMat, -2.16, 0.66, 0.54, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.taillight, tailMat, -2.16, 0.66, -0.54, { parent: chassis, cast: false });
+
+    // 4 wheels: front pair wrapped in steer pivots, all 4 spin around local Z
+    const wheels = [];
+    const frontSteers = [];
+    [
+      [-1.35, 0.88, false],
+      [1.38, 0.88, true],
+      [-1.35, -0.88, false],
+      [1.38, -0.88, true],
+    ].forEach(([x, z, isFront]) => {
+      const mount = new THREE.Group();
+      mount.position.set(x, 0.35, z);
+      g.add(mount);
+      if (isFront) frontSteers.push(mount);
+
+      const spin = new THREE.Group();
+      mount.add(spin);
+      makeMesh(wheelTireGeo, tireMat, 0, 0, 0, { parent: spin });
+      makeMesh(wheelRimGeo, rimMat, 0, 0, 0, { parent: spin, cast: false });
+      makeMesh(wheelSpokeGeo, rimMat, 0, 0, 0, { parent: spin, cast: false });
+      makeMesh(wheelSpokeGeo, rimMat, 0, 0, 0, { parent: spin, rz: Math.PI / 2, cast: false });
+      wheels.push(spin);
     });
-    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.65 }), 2.16, 0.64, 0.45, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.14, 0.16, 0.42), std(0xfff0c8, { emissive: 0xffdca0, emissiveIntensity: 0.65 }), 2.16, 0.64, -0.45, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.45 }), -2.16, 0.66, 0.5, { parent: g, cast: false });
-    add(new THREE.BoxGeometry(0.08, 0.12, 0.35), std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.45 }), -2.16, 0.66, -0.5, { parent: g, cast: false });
-    return g;
+
+    return { group: g, chassis, wheels, frontSteers };
   };
 
-  // turn a square road loop into a closed curve with rounded corners
-  const roadLoop = (points, radius = 3.4) => {
-    const pts = points.map(([x, z]) => new THREE.Vector3(x, 0, z));
-    const n = pts.length;
-    const corners = pts.map((cur, i) => {
-      const prev = pts[(i - 1 + n) % n];
-      const next = pts[(i + 1) % n];
-      const inDir = new THREE.Vector3().subVectors(prev, cur).normalize();
-      const outDir = new THREE.Vector3().subVectors(next, cur).normalize();
-      const r = Math.min(radius, prev.distanceTo(cur) * 0.3, next.distanceTo(cur) * 0.3);
-      return {
-        cur,
-        a: cur.clone().addScaledVector(inDir, r),
-        b: cur.clone().addScaledVector(outDir, r),
-      };
-    });
-    const curve = new THREE.CurvePath();
-    for (let i = 0; i < n; i += 1) {
-      const next = corners[(i + 1) % n];
-      curve.add(new THREE.LineCurve3(corners[i].b, next.a));
-      curve.add(new THREE.QuadraticBezierCurve3(next.a, next.cur, next.b));
-    }
-    return curve;
-  };
-
-  const carDriver = (loop, speed, color, startU = 0) => {
-    const g = makeCar(color);
+  const carDriver = (loop, speed, color, startU = 0, style = "sedan") => {
+    const car = makeCar(color, style);
     const len = loop.getLength();
-    const state = { u: startU, yaw: 0, speed };
-    // face the travel direction: the model's nose points down +X
+    const state = { u: startU, yaw: 0, speed, pitch: 0, roll: 0, steer: 0 };
+    const wheelRadius = 0.35;
+
+    // Car nose points along +X
     const faceTangent = (tan) => Math.atan2(-tan.z, tan.x);
     const tan = loop.getTangentAt(startU);
     state.yaw = faceTangent(tan);
-    loop.getPointAt(startU, g.position);
-    g.rotation.y = state.yaw;
+    loop.getPointAt(startU, car.group.position);
+    car.group.rotation.y = state.yaw;
 
     actors.push({
       update(t, dt) {
-        // read the bend ahead and ease off before entering it
         const here = loop.getTangentAt(state.u);
-        const ahead = loop.getTangentAt((state.u + 0.012) % 1);
+        const ahead = loop.getTangentAt((state.u + 0.014) % 1);
         const bend = Math.acos(clampNum(here.dot(ahead), -1, 1));
-        const want = speed * (1 - Math.min(0.42, bend * 2.6));
-        state.speed += (want - state.speed) * Math.min(1, dt * 2.2);
+        const want = speed * (1 - Math.min(0.45, bend * 2.8));
+        const prevSpeed = state.speed;
+        state.speed += (want - state.speed) * Math.min(1, dt * 2.4);
+        const accel = (state.speed - prevSpeed) / Math.max(dt, 0.016);
 
-        state.u = (state.u + (state.speed * dt) / len) % 1;
-        loop.getPointAt(state.u, g.position);
-        g.position.y = Math.sin(t * 8.5 + state.u * 40) * 0.012;
+        const dist = state.speed * dt;
+        state.u = (state.u + dist / len) % 1;
+        loop.getPointAt(state.u, car.group.position);
 
         const dir = loop.getTangentAt(state.u);
         const diff = wrapAngle(faceTangent(dir) - state.yaw);
-        state.yaw += diff * Math.min(1, dt * 7);
-        g.rotation.y = state.yaw;
-        // lean the body a touch through the corner
-        g.rotation.z = clampNum(-diff * 0.6, -0.035, 0.035);
+        state.yaw += diff * Math.min(1, dt * 7.5);
+        car.group.rotation.y = state.yaw;
+
+        // Wheel spin synced to ground distance
+        const spinDelta = dist / wheelRadius;
+        for (const w of car.wheels) w.rotation.z -= spinDelta;
+
+        // Front wheel steering into corners
+        const targetSteer = clampNum(diff * 1.4, -0.42, 0.42);
+        state.steer += (targetSteer - state.steer) * Math.min(1, dt * 10);
+        for (const fs of car.frontSteers) fs.rotation.y = state.steer;
+
+        // Suspension pitch (dive on brake, squat on accel) & corner roll
+        const targetPitch = clampNum(accel * 0.008, -0.032, 0.032);
+        const targetRoll = clampNum(diff * 0.65, -0.045, 0.045);
+        state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 6);
+        state.roll += (targetRoll - state.roll) * Math.min(1, dt * 6);
+
+        car.chassis.position.y = Math.sin(t * 7.5 + state.u * 40) * 0.008;
+        car.chassis.rotation.z = state.pitch;
+        car.chassis.rotation.x = state.roll;
       },
     });
-    return g;
+    return car;
   };
 
   // main boulevard loop
-  carDriver(roadLoop([[-3, 50], [-3, -40], [3, -40], [3, 50]], 3), 6.4, 0x6b7c6d, 0);
+  carDriver(buildRoundedLoop([[-3, 50], [-3, -40], [3, -40], [3, 50]], 3), 6.4, 0x6b7c6d, 0, "sedan");
   // north street
-  carDriver(roadLoop([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 3.2), 5.6, 0xb8ae9a, 0.18);
+  carDriver(buildRoundedLoop([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 3.2), 5.6, 0xb8ae9a, 0.18, "suv");
   // central street
-  carDriver(roadLoop([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 3.2), 5.2, 0x4c5352, 0.42);
+  carDriver(buildRoundedLoop([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 3.2), 5.2, 0x4c5352, 0.42, "sedan");
   // service loop behind the clusters
-  carDriver(roadLoop([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 2.6), 4.6, 0x8a6a4d, 0.66);
+  carDriver(buildRoundedLoop([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 2.6), 4.6, 0x8a6a4d, 0.66, "suv");
+
+  /* ---------------- golf flags & playground seesaw ---------------- */
+  if (refs.flags && refs.flags.length) {
+    actors.push({
+      update(t) {
+        for (const f of refs.flags) {
+          const gust = Math.sin(t * 2.4 + f.phase) * 0.18 + Math.sin(t * 5.7 + f.phase * 1.3) * 0.06;
+          f.pivot.rotation.y = 0.15 + gust;
+          f.pivot.rotation.z = Math.sin(t * 3.8 + f.phase) * 0.04;
+        }
+      },
+    });
+  }
+
+  if (refs.seesaw) {
+    actors.push({
+      update(t) {
+        refs.seesaw.rotation.z = Math.sin(t * 1.25) * 0.14;
+      },
+    });
+  }
+
+  /* ---------------- olympic pool lap swimmers ---------------- */
+  const rippleGeo = trackGeo(new THREE.RingGeometry(0.18, 0.32, 16));
+  rippleGeo.rotateX(-Math.PI / 2);
+  const rippleMat = new THREE.MeshBasicMaterial({
+    color: 0xeefaf8,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+  });
+  mats.push(rippleMat);
+
+  const swimmer = (laneZ, speed, startX, dirInit, swimColor) => {
+    const p = makePerson({ shirt: swimColor, pants: 0x263238, scale: 0.96 });
+    // Lie horizontal along +Z (head forward)
+    const swimWrap = new THREE.Group();
+    root.add(swimWrap);
+    swimWrap.add(p.group);
+    p.group.rotation.x = Math.PI / 2;
+    p.group.position.set(0, -0.08, -0.95);
+
+    const ripple = new THREE.Mesh(rippleGeo, rippleMat);
+    ripple.position.y = 0.03;
+    swimWrap.add(ripple);
+
+    const state = { x: startX, dir: dirInit, cycle: Math.random() * Math.PI * 2, yaw: dirInit > 0 ? Math.PI / 2 : -Math.PI / 2 };
+    const minX = 22.6;
+    const maxX = 37.4;
+
+    actors.push({
+      update(t, dt) {
+        state.x += state.dir * speed * dt;
+        if (state.x >= maxX) {
+          state.x = maxX;
+          state.dir = -1;
+        } else if (state.x <= minX) {
+          state.x = minX;
+          state.dir = 1;
+        }
+
+        const targetYaw = state.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        state.yaw += wrapAngle(targetYaw - state.yaw) * Math.min(1, dt * 4.5);
+
+        state.cycle += dt * speed * 3.8;
+        const s = Math.sin(state.cycle);
+        const c = Math.cos(state.cycle);
+
+        swimWrap.position.set(state.x, 0.46 + Math.sin(state.cycle * 2) * 0.018, laneZ);
+        swimWrap.rotation.y = state.yaw;
+
+        // Freestyle alternating arm windmill + slight elbow bend
+        p.arms[0].rotation.x = -state.cycle;
+        p.arms[1].rotation.x = -state.cycle + Math.PI;
+        p.elbows[0].rotation.x = -0.35;
+        p.elbows[1].rotation.x = -0.35;
+
+        // Flutter kick
+        p.legs[0].rotation.x = Math.sin(state.cycle * 3) * 0.24;
+        p.legs[1].rotation.x = -Math.sin(state.cycle * 3) * 0.24;
+        p.knees[0].rotation.x = 0.12 + Math.max(0, c) * 0.15;
+        p.knees[1].rotation.x = 0.12 + Math.max(0, -c) * 0.15;
+
+        // Torso roll with stroke
+        p.spine.rotation.y = s * 0.22;
+        p.head.rotation.y = -s * 0.15;
+
+        const rScale = 0.8 + ((t * 0.9) % 1) * 1.4;
+        ripple.scale.setScalar(rScale);
+        ripple.position.z = -0.6;
+      },
+    });
+  };
+  swimmer(7.65, 1.35, 26, 1, 0x4f7d7d);
+  swimmer(10.55, 1.15, 34, -1, 0xa9503c);
+
+  /* ---------------- drifting high clouds ---------------- */
+  const cloudGeo = trackGeo(new THREE.IcosahedronGeometry(1, 1));
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xfaf7ef,
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    flatShading: true,
+  });
+  mats.push(cloudMat);
+
+  const clouds = [];
+  for (let i = 0; i < 6; i += 1) {
+    const cg = new THREE.Group();
+    const puffs = [
+      [0, 0, 0, 5.2, 2.2, 3.6],
+      [-4.2, -0.4, 0.8, 3.6, 1.7, 2.8],
+      [4.0, -0.3, -0.6, 3.8, 1.8, 3.0],
+      [1.2, 0.8, 0.4, 3.4, 1.9, 2.6],
+    ];
+    for (const [px, py, pz, sx, sy, sz] of puffs) {
+      const m = new THREE.Mesh(cloudGeo, cloudMat);
+      m.position.set(px, py, pz);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = false;
+      m.receiveShadow = false;
+      cg.add(m);
+    }
+    const cx = -130 + i * 48;
+    const cy = 66 + (i % 3) * 6;
+    const cz = -95 + (i % 2) * 55 + (i - 2) * 12;
+    cg.position.set(cx, cy, cz);
+    root.add(cg);
+    clouds.push({ g: cg, speed: 1.2 + (i % 3) * 0.35, baseY: cy, phase: i * 1.3 });
+  }
+
+  actors.push({
+    update(t, dt) {
+      for (const c of clouds) {
+        c.g.position.x += c.speed * dt;
+        c.g.position.y = c.baseY + Math.sin(t * 0.25 + c.phase) * 0.45;
+        if (c.g.position.x > 160) c.g.position.x = -160;
+      }
+    },
+  });
 
   /* ---------------- update loop ---------------- */
   const update = (t, dt) => {

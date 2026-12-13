@@ -102,7 +102,7 @@ export function createWorld() {
   const mats = {};
   const zones = {};
   const pickables = [];
-  const refs = { lamps: [] };
+  const refs = { lamps: [], flags: [], seesaw: null };
 
   const mat = (name, params) => {
     const m = new THREE.MeshStandardMaterial(params);
@@ -665,7 +665,11 @@ export function createWorld() {
     };
     const flag = (x, z) => {
       cyl(0.045, 0.045, 2.6, 6, white, x, 1.3, z, { parent: golfZone });
-      box(0.9, 0.42, 0.04, paintRed, x + 0.45, 2.36, z, { parent: golfZone });
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 2.36, z);
+      golfZone.add(pivot);
+      box(0.9, 0.42, 0.04, paintRed, 0.45, 0, 0, { parent: pivot });
+      refs.flags.push({ pivot, phase: x * 0.23 + z * 0.17 });
       const cup = cyl(0.18, 0.18, 0.05, 12, dark, x, 0.1, z, { parent: golfZone, cast: false });
       return cup;
     };
@@ -807,7 +811,11 @@ export function createWorld() {
 
     // seesaw
     box(0.3, 0.7, 0.3, metal, 6.2, 0.35, 28.6, { parent: playZone });
-    box(3.4, 0.18, 0.4, paintBlue, 6.2, 0.72, 28.6, { parent: playZone, rz: 0.12 });
+    const seesawPivot = new THREE.Group();
+    seesawPivot.position.set(6.2, 0.72, 28.6);
+    playZone.add(seesawPivot);
+    box(3.4, 0.18, 0.4, paintBlue, 0, 0, 0, { parent: seesawPivot });
+    refs.seesaw = seesawPivot;
     // spring riders
     [[11.2, 27.2, paintYellow], [13.4, 27.6, paintRed]].forEach(([x, z, m]) => {
       cyl(0.1, 0.12, 0.5, 6, metal, x, 0.25, z, { parent: playZone });
@@ -855,6 +863,8 @@ export function createWorld() {
 
     const animated = new Set();
     if (refs.swings) refs.swings.forEach((s) => s.pivot.traverse((o) => animated.add(o)));
+    if (refs.flags) refs.flags.forEach((f) => f.pivot.traverse((o) => animated.add(o)));
+    if (refs.seesaw) refs.seesaw.traverse((o) => animated.add(o));
 
     const buckets = new Map();
     root.traverse((o) => {
