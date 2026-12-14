@@ -107,7 +107,7 @@ ul {
   inset: -50%;
   z-index: 80;
   pointer-events: none;
-  opacity: 0.026;
+  opacity: 0.016;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
   mix-blend-mode: multiply;
 }
@@ -503,9 +503,9 @@ h2 em {
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(92deg, rgba(244, 241, 233, 0.94) 0%, rgba(244, 241, 233, 0.72) 24%, rgba(244, 241, 233, 0.08) 44%, transparent 56%),
-    linear-gradient(0deg, rgba(244, 241, 233, 0.92) 0%, transparent 22%),
-    linear-gradient(180deg, rgba(244, 241, 233, 0.55) 0%, transparent 18%);
+    linear-gradient(92deg, rgba(244, 241, 233, 0.9) 0%, rgba(244, 241, 233, 0.56) 18%, rgba(244, 241, 233, 0.06) 34%, transparent 44%),
+    linear-gradient(0deg, rgba(244, 241, 233, 0.55) 0%, transparent 13%),
+    linear-gradient(180deg, rgba(244, 241, 233, 0.3) 0%, transparent 12%);
 }
 
 .hero__copy {
@@ -519,7 +519,9 @@ h2 em {
 }
 
 .hero__copy a,
-.hero__copy .btn {
+.hero__copy .btn,
+.hero__options,
+.hero__option {
   pointer-events: auto;
 }
 
@@ -547,20 +549,20 @@ h2 em {
 .hero__options {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .hero__option {
-  padding: 9px 14px;
-  border: 1px solid var(--line-strong);
+  padding: 7px 13px;
+  border: 1px solid rgba(23, 26, 20, 0.16);
   border-radius: 999px;
-  font-size: 0.68rem;
-  letter-spacing: 0.02em;
+  font-size: 0.7rem;
+  letter-spacing: 0.015em;
   color: var(--ink-soft);
-  background: rgba(250, 248, 241, 0.72);
-  backdrop-filter: blur(6px);
-  transition: background 0.25s, color 0.25s, border-color 0.25s;
+  background: rgba(250, 248, 241, 0.68);
+  backdrop-filter: blur(8px);
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s var(--ease);
 }
 .hero__option:hover,
 .hero__option:focus-visible {
@@ -674,20 +676,20 @@ h2 em {
 }
 
 .marker__label {
-  max-width: 140px;
+  max-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  padding: 4px 9px;
-  margin-left: 6px;
+  padding: 4px 0;
+  margin-left: 0;
   border-radius: 999px;
-  background: rgba(23, 26, 20, 0.82);
+  background: rgba(23, 26, 20, 0.86);
   color: var(--paper);
-  font-size: 0.58rem;
+  font-size: 0.6rem;
   letter-spacing: 0.02em;
-  opacity: 1;
-  transform: translateX(0);
-  transition: max-width 0.35s var(--ease), padding 0.35s var(--ease), opacity 0.25s,
-    transform 0.35s var(--ease), background 0.25s;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: max-width 0.35s var(--ease), padding 0.35s var(--ease), margin-left 0.35s var(--ease),
+    opacity 0.25s, transform 0.35s var(--ease), background 0.25s;
 }
 
 .marker:hover .marker__dot,
@@ -703,6 +705,10 @@ h2 em {
 .marker:focus-visible .marker__label,
 .marker.is-active .marker__label {
   max-width: 180px;
+  padding: 4px 10px;
+  margin-left: 6px;
+  opacity: 1;
+  transform: translateX(0);
   background: var(--green);
 }
 
@@ -717,9 +723,10 @@ h2 em {
   gap: 6px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(250, 248, 241, 0.72);
-  border: 1px solid rgba(23, 26, 20, 0.13);
-  backdrop-filter: blur(10px);
+  background: rgba(250, 248, 241, 0.82);
+  border: 1px solid rgba(23, 26, 20, 0.11);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -14px rgba(23, 26, 20, 0.2);
   transition: right 0.45s var(--ease);
 }
 
@@ -755,9 +762,10 @@ h2 em {
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(250, 248, 241, 0.72);
-  border: 1px solid rgba(23, 26, 20, 0.13);
-  backdrop-filter: blur(10px);
+  background: rgba(250, 248, 241, 0.82);
+  border: 1px solid rgba(23, 26, 20, 0.11);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -14px rgba(23, 26, 20, 0.2);
 }
 
 .mood button {
