@@ -516,6 +516,24 @@ h2 em {
   transform: translateY(-52%);
   width: min(470px, 40vw);
   pointer-events: none;
+  transition: opacity 0.38s var(--ease), transform 0.42s var(--ease);
+}
+
+.hero.has-panel .hero__copy {
+  opacity: 0;
+  transform: translateY(-52%) translateX(-18px);
+}
+
+.hero.has-panel .hero__copy a,
+.hero.has-panel .hero__copy .btn,
+.hero.has-panel .hero__options,
+.hero.has-panel .hero__option {
+  pointer-events: none;
+}
+
+.hero.has-panel .hero__veil {
+  opacity: 0.25;
+  transition: opacity 0.4s var(--ease);
 }
 
 .hero__copy a,

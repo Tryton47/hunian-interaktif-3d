@@ -381,8 +381,8 @@ export function createActors({ root, refs }) {
     const p = makePerson({ shirt: color, pants: 0x2f3330, scale: 1 });
     const state = {
       angle: offset,
-      x: 47 + Math.cos(offset) * 18.2,
-      z: 38 + Math.sin(offset) * 11.2,
+      x: 47 + Math.cos(offset) * 18.4,
+      z: 45 + Math.sin(offset) * 11.5,
       yaw: 0,
       turn: 0,
     };
@@ -390,12 +390,12 @@ export function createActors({ root, refs }) {
       update(t, dt) {
         state.angle += dt * speed;
         const a = state.angle;
-        const x = 47 + Math.cos(a) * 18.2;
-        const z = 38 + Math.sin(a) * 11.2;
+        const x = 47 + Math.cos(a) * 18.4;
+        const z = 45 + Math.sin(a) * 11.5;
         const dist = Math.hypot(x - state.x, z - state.z);
         state.x = x;
         state.z = z;
-        const targetYaw = Math.atan2(-Math.sin(a) * 18.2, Math.cos(a) * 11.2);
+        const targetYaw = Math.atan2(-Math.sin(a) * 18.4, Math.cos(a) * 11.5);
         const diff = wrapAngle(targetYaw - state.yaw);
         state.turn = clampNum((diff / Math.max(dt, 0.016)) * 0.2, -1, 1);
         state.yaw += diff * Math.min(1, dt * 6);
@@ -488,8 +488,8 @@ export function createActors({ root, refs }) {
     const p = makePerson({ shirt, pants: 0x3e423c, scale: 0.68 });
     const state = {
       angle: offset,
-      x: 16.5 + Math.cos(offset) * radius,
-      z: 33.5 + Math.sin(offset) * radius * 0.72,
+      x: 17.5 + Math.cos(offset) * radius,
+      z: 38.5 + Math.sin(offset) * radius * 0.72,
       yaw: 0,
       turn: 0,
     };
@@ -497,8 +497,8 @@ export function createActors({ root, refs }) {
       update(t, dt) {
         state.angle += dt * speed;
         const a = state.angle;
-        const x = 16.5 + Math.cos(a) * radius;
-        const z = 33.5 + Math.sin(a) * radius * 0.72;
+        const x = 17.5 + Math.cos(a) * radius;
+        const z = 38.5 + Math.sin(a) * radius * 0.72;
         const dist = Math.hypot(x - state.x, z - state.z);
         state.x = x;
         state.z = z;
@@ -527,7 +527,7 @@ export function createActors({ root, refs }) {
 
   // Kid on a spring rider, leaning back-and-forth with spring motion
   const rider = makePerson({ shirt: 0xc9a24d, pants: 0x3e423c, scale: 0.62 });
-  rider.group.position.set(19.7, 0.42, 30.7);
+  rider.group.position.set(20.7, 0.56, 35.7);
   rider.legs[0].rotation.x = -0.75;
   rider.legs[1].rotation.x = -0.75;
   rider.knees[0].rotation.x = 0.85;
@@ -539,7 +539,7 @@ export function createActors({ root, refs }) {
   actors.push({
     update(t) {
       const rock = Math.sin(t * 3.4);
-      rider.group.position.y = 0.42 + Math.abs(rock) * 0.06;
+      rider.group.position.y = 0.56 + Math.abs(rock) * 0.06;
       rider.group.rotation.x = rock * 0.16;
       rider.group.rotation.z = Math.sin(t * 1.7) * 0.04;
       rider.spine.rotation.x = -rock * 0.12;
@@ -733,7 +733,7 @@ export function createActors({ root, refs }) {
     return { group: g, chassis, wheels, frontSteers };
   };
 
-  const carDriver = (loop, speed, color, startU = 0, style = "sedan") => {
+  const carDriver = (loop, speed, color, startU = 0, style = "sedan", opts = {}) => {
     const car = makeCar(color, style);
     const len = loop.getLength();
     const state = { u: startU, yaw: 0, speed, pitch: 0, roll: 0, steer: 0 };
@@ -751,9 +751,19 @@ export function createActors({ root, refs }) {
         const here = loop.getTangentAt(state.u);
         const ahead = loop.getTangentAt((state.u + 0.014) % 1);
         const bend = Math.acos(clampNum(here.dot(ahead), -1, 1));
-        const want = speed * (1 - Math.min(0.45, bend * 2.8));
+        let want = speed * (1 - Math.min(0.45, bend * 2.8));
+
+        // Slow down briefly at the RFID access card reader before entering/exiting gate
+        if (opts.checkGate) {
+          const pz = car.group.position.z;
+          const px = car.group.position.x;
+          const atEntry = px > 0 && pz > 50.6 && pz < 53.2;
+          const atExit = px < 0 && pz > 44.8 && pz < 47.4;
+          if (atEntry || atExit) want = Math.min(want, 1.35);
+        }
+
         const prevSpeed = state.speed;
-        state.speed += (want - state.speed) * Math.min(1, dt * 2.4);
+        state.speed += (want - state.speed) * Math.min(1, dt * 2.6);
         const accel = (state.speed - prevSpeed) / Math.max(dt, 0.016);
 
         const dist = state.speed * dt;
@@ -788,14 +798,107 @@ export function createActors({ root, refs }) {
     return car;
   };
 
-  // main boulevard loop
-  carDriver(buildRoundedLoop([[-3, 50], [-3, -40], [3, -40], [3, 50]], 3), 6.4, 0x6b7c6d, 0, "sedan");
-  // north street
-  carDriver(buildRoundedLoop([[-58, 18.6], [58, 18.6], [58, 25.4], [-58, 25.4]], 3.2), 5.6, 0xb8ae9a, 0.18, "suv");
+  // main boulevard loop: passes through gate, circles the entrance roundabout, and returns via access barrier
+  const boulevardCar = carDriver(
+    buildRoundedLoop(
+      [
+        [-3.4, 48],
+        [-6.2, 57.5],
+        [-3.4, 63.4],
+        [3.4, 63.4],
+        [6.2, 57.5],
+        [3.4, 48],
+        [3.2, -40],
+        [-3.2, -40],
+      ],
+      2.6,
+    ),
+    6.4,
+    0x6b7c6d,
+    0.15,
+    "sedan",
+    { checkGate: true },
+  );
+
+  // second resident car entering from highway -> roundabout -> boulevard
+  const residentCar = carDriver(
+    buildRoundedLoop(
+      [
+        [-3.4, 48],
+        [-6.2, 57.5],
+        [-3.4, 63.4],
+        [3.4, 63.4],
+        [6.2, 57.5],
+        [3.4, 48],
+        [3.2, -12],
+        [-3.2, -12],
+      ],
+      2.6,
+    ),
+    5.8,
+    0xc4b8a0,
+    0.65,
+    "suv",
+    { checkGate: true },
+  );
+
+  // north street (centered cleanly in 9m asphalt lanes)
+  carDriver(buildRoundedLoop([[-56, 19.8], [56, 19.8], [56, 24.2], [-56, 24.2]], 2.2), 5.6, 0xb8ae9a, 0.18, "suv");
   // central street
-  carDriver(buildRoundedLoop([[-52, -8.6], [52, -8.6], [52, -15.4], [-52, -15.4]], 3.2), 5.2, 0x4c5352, 0.42, "sedan");
+  carDriver(buildRoundedLoop([[-52, -9.8], [52, -9.8], [52, -14.2], [-52, -14.2]], 2.2), 5.2, 0x4c5352, 0.42, "sedan");
   // service loop behind the clusters
-  carDriver(buildRoundedLoop([[-3, -42], [-46, -42], [-46, -50], [-3, -50]], 2.6), 4.6, 0x8a6a4d, 0.66, "suv");
+  carDriver(buildRoundedLoop([[-3, -44], [-46, -44], [-46, -48], [-3, -48]], 1.8), 4.6, 0x8a6a4d, 0.66, "suv");
+
+  // highway cars cruising on Jalan Raya Utama (z = 70 westbound, z = 78 eastbound)
+  const highwayCar = (zLane, dir, speed, color, startX, style) => {
+    const car = makeCar(color, style);
+    let x = startX;
+    car.group.position.set(x, 0, zLane);
+    car.group.rotation.y = dir > 0 ? 0 : Math.PI;
+    actors.push({
+      update(t, dt) {
+        const dist = speed * dt;
+        x += dir * dist;
+        if (dir > 0 && x > 116) x = -116;
+        if (dir < 0 && x < -116) x = 116;
+        car.group.position.x = x;
+        for (const w of car.wheels) w.rotation.z -= dist / 0.35;
+        car.chassis.position.y = Math.sin(t * 9 + x * 0.2) * 0.008;
+      },
+    });
+  };
+  highwayCar(70, -1, 12.5, 0x3f4a45, 40, "sedan");
+  highwayCar(70, -1, 11.2, 0xd4cbb8, -55, "suv");
+  highwayCar(78, 1, 13.0, 0x7c5c43, -30, "suv");
+  highwayCar(78, 1, 11.8, 0x2f3638, 65, "sedan");
+
+  /* ---------------- automated RFID access-card boom barriers ---------------- */
+  if (refs.barriers && refs.barriers.length) {
+    const gateCars = [boulevardCar.group, residentCar.group];
+    actors.push({
+      update(t, dt) {
+        for (const b of refs.barriers) {
+          let triggered = false;
+          for (const cg of gateCars) {
+            const dx = cg.position.x;
+            const dz = cg.position.z;
+            // Entry barrier (+1): car on +X approaching/passing z=49; Exit barrier (-1): car on -X
+            if (b.side > 0 && dx > 0.5 && dz > 45.5 && dz < 54.5) triggered = true;
+            if (b.side < 0 && dx < -0.5 && dz > 43.5 && dz < 52.5) triggered = true;
+          }
+          b.open += ((triggered ? 1 : 0) - b.open) * Math.min(1, dt * 7);
+          b.pivot.rotation.z = b.side * b.open * 1.28;
+          if (triggered) {
+            b.ledMat.color.setHex(0x38cf6d);
+            b.ledMat.emissive.setHex(0x38cf6d);
+          } else {
+            b.ledMat.color.setHex(0xd9483b);
+            b.ledMat.emissive.setHex(0xd9483b);
+          }
+        }
+      },
+    });
+  }
 
   /* ---------------- golf flags & playground seesaw ---------------- */
   if (refs.flags && refs.flags.length) {

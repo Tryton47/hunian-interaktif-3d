@@ -201,9 +201,9 @@ function initScene() {
   } catch (error) {
     console.warn("Masterplan 3D tidak dapat dimuat:", error);
     scene = null;
-    // Hide markers and show fallback
+    // Hide markers and show fallback safely
     $$(".marker").forEach((el) => el.classList.remove("is-visible"));
-    fallbackWrapper.classList.add("is-visible");
+    hero?.classList.add("is-fallback");
   }
 }
 
@@ -251,7 +251,7 @@ $$(".hero__option").forEach((btn) => {
       interestSelect.value = mapping[zoneId] || "";
     }
     // Close hero options mobile menu if open
-    body.classList.remove("hero-options-open");
+    document.body.classList.remove("hero-options-open");
   });
 });
 
@@ -457,8 +457,6 @@ function hideLoader() {
   }
 }
 
-initScene();
-
 requestAnimationFrame(() => {
   window.setTimeout(hideLoader, 420);
 });
@@ -466,6 +464,8 @@ requestAnimationFrame(() => {
 window.addEventListener("load", () => {
   window.setTimeout(hideLoader, 320);
 });
+
+initScene();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

@@ -35,15 +35,16 @@ export function createTownshipScene(canvas, options = {}) {
 
   const scene = new THREE.Scene();
   // Push fog far to the outer horizon so the township stays crisp and clear
-  scene.fog = new THREE.Fog(0xe6ece2, 360, 920);
+  scene.fog = new THREE.Fog(0xdbe5dc, 380, 950);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
 
-  // Environment for realistic reflections (glass/water/metal)
+  // Environment for realistic reflections (glass/water/metal) without washing out matte surfaces
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new RoomEnvironment();
   const envTex = pmrem.fromScene(envScene, 0.04).texture;
   scene.environment = envTex;
+  scene.environmentIntensity = 0.35;
   envScene.dispose();
 
   // Post-processing: crisp render + subtle bloom + proper ACES/sRGB OutputPass
@@ -59,10 +60,10 @@ export function createTownshipScene(canvas, options = {}) {
 
   /* ---------------- sky ---------------- */
   const skyUniforms = {
-    topColor: { value: new THREE.Color(0xb8ced2) },
-    bottomColor: { value: new THREE.Color(0xf3ecda) },
+    topColor: { value: new THREE.Color(0x7ca7c7) },
+    bottomColor: { value: new THREE.Color(0xe6eff0) },
     offset: { value: 24 },
-    exponent: { value: 0.75 },
+    exponent: { value: 0.72 },
   };
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(520, 32, 18),
@@ -94,10 +95,10 @@ export function createTownshipScene(canvas, options = {}) {
   scene.add(sky);
 
   /* ---------------- lights ---------------- */
-  const hemi = new THREE.HemisphereLight(0xf6f1e4, 0x7d735e, 0.72);
+  const hemi = new THREE.HemisphereLight(0xdce9f2, 0x455238, 0.45);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff5e0, 2.85);
+  const sun = new THREE.DirectionalLight(0xfff4db, 2.45);
   sun.position.set(62, 108, 48);
   sun.target.position.set(0, 0, -12);
   sun.castShadow = true;
@@ -113,11 +114,11 @@ export function createTownshipScene(canvas, options = {}) {
   scene.add(sun);
   scene.add(sun.target);
 
-  const fill = new THREE.DirectionalLight(0xc4d8e2, 0.42);
+  const fill = new THREE.DirectionalLight(0xaac4d8, 0.28);
   fill.position.set(-70, 45, -60);
   scene.add(fill);
 
-  const bounce = new THREE.DirectionalLight(0xffe3bf, 0.18);
+  const bounce = new THREE.DirectionalLight(0xffdfb8, 0.1);
   bounce.position.set(0, -20, 60);
   scene.add(bounce);
 
@@ -173,8 +174,8 @@ export function createTownshipScene(canvas, options = {}) {
   const overview = () => {
     const m = mobileQuery.matches || canvas.clientWidth < 780;
     return m
-      ? { pos: [0, 120, 200], target: [2, 0, -6], fov: 50 }
-      : { pos: [-4, 100, 152], target: [-14, 0, -6], fov: 40 };
+      ? { pos: [0, 88, 142], target: [2, 0, 12], fov: 44 }
+      : { pos: [-6, 62, 104], target: [-12, 0, 14], fov: 36 };
   };
 
   let flight = null;
@@ -265,7 +266,6 @@ export function createTownshipScene(canvas, options = {}) {
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
-    ssaoPass.setSize(w, h);
     bloomPass.setSize(w, h);
     camera.aspect = w / h;
     if (!flight && !activeZone) {
@@ -455,53 +455,55 @@ export function createTownshipScene(canvas, options = {}) {
   const setMood = (next) => {
     mood = next === "dusk" ? "dusk" : "day";
     if (mood === "dusk") {
-      skyUniforms.topColor.value.setHex(0x2f4766);
-      skyUniforms.bottomColor.value.setHex(0xf2b07a);
-      skyUniforms.exponent.value = 0.58;
-      scene.fog.color.setHex(0xe8c19a);
-      scene.fog.near = 320;
-      scene.fog.far = 880;
-      sun.position.set(95, 28, 30);
-      sun.color.setHex(0xffa85a);
-      sun.intensity = 2.4;
-      hemi.color.setHex(0x9bb4d8);
-      hemi.groundColor.setHex(0x4a3f35);
-      hemi.intensity = 0.42;
-      fill.color.setHex(0x7fa0c8);
-      fill.intensity = 0.45;
-      bounce.color.setHex(0xffc48a);
-      bounce.intensity = 0.14;
-      world.mats.lampGlass.emissiveIntensity = 2.2;
-      world.mats.glass.emissive.setHex(0xffc98a);
-      world.mats.glass.emissiveIntensity = 0.38;
-      if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.1;
-      renderer.toneMappingExposure = 0.96;
-      bloomPass.strength = 0.18;
-      bloomPass.threshold = 0.88;
-      bloomPass.radius = 0.48;
+      skyUniforms.topColor.value.setHex(0x1b2b47);
+      skyUniforms.bottomColor.value.setHex(0xe5834e);
+      skyUniforms.exponent.value = 0.56;
+      scene.fog.color.setHex(0xc97c57);
+      scene.fog.near = 340;
+      scene.fog.far = 900;
+      scene.environmentIntensity = 0.18;
+      sun.position.set(95, 24, 30);
+      sun.color.setHex(0xff8d45);
+      sun.intensity = 2.65;
+      hemi.color.setHex(0x5c7aa6);
+      hemi.groundColor.setHex(0x26201a);
+      hemi.intensity = 0.32;
+      fill.color.setHex(0x4e6c94);
+      fill.intensity = 0.32;
+      bounce.color.setHex(0xffb478);
+      bounce.intensity = 0.08;
+      world.mats.lampGlass.emissiveIntensity = 2.8;
+      world.mats.glass.emissive.setHex(0xffb970);
+      world.mats.glass.emissiveIntensity = 0.45;
+      if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.55;
+      renderer.toneMappingExposure = 0.95;
+      bloomPass.strength = 0.2;
+      bloomPass.threshold = 0.85;
+      bloomPass.radius = 0.5;
     } else {
-      skyUniforms.topColor.value.setHex(0xb8ced2);
-      skyUniforms.bottomColor.value.setHex(0xf3ecda);
-      skyUniforms.exponent.value = 0.75;
-      scene.fog.color.setHex(0xe6ece2);
-      scene.fog.near = 360;
-      scene.fog.far = 920;
+      skyUniforms.topColor.value.setHex(0x7ca7c7);
+      skyUniforms.bottomColor.value.setHex(0xe6eff0);
+      skyUniforms.exponent.value = 0.72;
+      scene.fog.color.setHex(0xdbe5dc);
+      scene.fog.near = 380;
+      scene.fog.far = 950;
+      scene.environmentIntensity = 0.35;
       sun.position.set(62, 108, 48);
-      sun.color.setHex(0xfff5e0);
-      sun.intensity = 2.85;
-      hemi.color.setHex(0xf6f1e4);
-      hemi.groundColor.setHex(0x7d735e);
-      hemi.intensity = 0.72;
-      fill.color.setHex(0xc4d8e2);
-      fill.intensity = 0.42;
-      bounce.color.setHex(0xffe3bf);
-      bounce.intensity = 0.18;
-      world.mats.lampGlass.emissiveIntensity = 0.18;
+      sun.color.setHex(0xfff4db);
+      sun.intensity = 2.45;
+      hemi.color.setHex(0xdce9f2);
+      hemi.groundColor.setHex(0x455238);
+      hemi.intensity = 0.45;
+      fill.color.setHex(0xaac4d8);
+      fill.intensity = 0.28;
+      bounce.color.setHex(0xffdfb8);
+      bounce.intensity = 0.1;
+      world.mats.lampGlass.emissiveIntensity = 0.15;
       world.mats.glass.emissive.setHex(0x000000);
       world.mats.glass.emissiveIntensity = 0;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 0.0;
-      renderer.toneMappingExposure = 1.0;
-      bloomPass.strength = 0.06;
+      renderer.toneMappingExposure = 0.96;
+      bloomPass.strength = 0.05;
       bloomPass.threshold = 0.96;
       bloomPass.radius = 0.35;
     }

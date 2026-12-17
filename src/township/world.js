@@ -18,10 +18,10 @@ function canvasTexture(draw, size = 256) {
 
 function grassTexture() {
   const tex = canvasTexture((ctx, s) => {
-    ctx.fillStyle = "#83936a";
+    ctx.fillStyle = "#5a7248";
     ctx.fillRect(0, 0, s, s);
-    // Soft mowing bands instead of harsh pixel static
-    ctx.fillStyle = "rgba(154, 170, 126, 0.08)";
+    // Subtle lawn mowing bands for crisp architectural depth
+    ctx.fillStyle = "rgba(116, 144, 92, 0.14)";
     for (let x = 0; x < s; x += 64) {
       ctx.fillRect(x, 0, 32, s);
     }
@@ -30,8 +30,8 @@ function grassTexture() {
       const y = Math.random() * s;
       const light = Math.random() > 0.5;
       ctx.fillStyle = light
-        ? `rgba(158, 174, 130, ${0.03 + Math.random() * 0.05})`
-        : `rgba(74, 90, 56, ${0.02 + Math.random() * 0.04})`;
+        ? `rgba(128, 156, 102, ${0.04 + Math.random() * 0.06})`
+        : `rgba(48, 64, 36, ${0.04 + Math.random() * 0.06})`;
       ctx.fillRect(x, y, 2 + Math.random() * 4, 2 + Math.random() * 4);
     }
   }, 512);
@@ -42,11 +42,11 @@ function grassTexture() {
 
 function asphaltTexture() {
   const tex = canvasTexture((ctx, s) => {
-    ctx.fillStyle = "#52544d";
+    ctx.fillStyle = "#363834";
     ctx.fillRect(0, 0, s, s);
     for (let i = 0; i < 650; i += 1) {
-      const v = 72 + Math.random() * 24;
-      ctx.fillStyle = `rgba(${v}, ${v + 1}, ${v - 1}, ${0.03 + Math.random() * 0.06})`;
+      const v = 46 + Math.random() * 20;
+      ctx.fillStyle = `rgba(${v}, ${v + 1}, ${v - 1}, ${0.05 + Math.random() * 0.08})`;
       ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
     }
   }, 256);
@@ -58,12 +58,12 @@ function asphaltTexture() {
 function waterTexture() {
   const tex = canvasTexture((ctx, s) => {
     const g = ctx.createLinearGradient(0, 0, s, s);
-    g.addColorStop(0, "#6fa5a0");
-    g.addColorStop(0.5, "#558b88");
-    g.addColorStop(1, "#6ea6a2");
+    g.addColorStop(0, "#2d8c94");
+    g.addColorStop(0.5, "#1f717a");
+    g.addColorStop(1, "#32969c");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
-    ctx.strokeStyle = "rgba(235, 248, 244, 0.18)";
+    ctx.strokeStyle = "rgba(215, 248, 246, 0.22)";
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 26; i += 1) {
       const y = (i / 26) * s + Math.random() * 4;
@@ -107,7 +107,7 @@ export function createWorld() {
   const mats = {};
   const zones = {};
   const pickables = [];
-  const refs = { lamps: [], flags: [], seesaw: null };
+  const refs = { lamps: [], flags: [], seesaw: null, barriers: [] };
 
   const mat = (name, params) => {
     const m = new THREE.MeshStandardMaterial(params);
@@ -133,34 +133,34 @@ export function createWorld() {
   };
 
   const grass = mat("grass", { map: grassTexture(), roughness: 1, metalness: 0.0 });
-  const asphalt = mat("asphalt", { map: asphaltTexture(), bumpMap: noiseTexture("#5a5c56", "#8a8c86", "#2f302d", 10, 0.08), bumpScale: 0.015, roughness: 0.96, metalness: 0.02 });
-  const concrete = mat("concrete", { map: noiseTexture("#d9d3c5", "#efebe2", "#bcb6a8", 6, 0.1), roughness: 0.92, metalness: 0.02 });
-  const concreteDark = mat("concreteDark", { map: noiseTexture("#bdb6a8", "#d4cdc0", "#9d9689", 4, 0.1), roughness: 0.95, metalness: 0.02 });
-  const wall = mat("wall", { color: 0xf2eee3, roughness: 0.86, metalness: 0.02 });
-  const wallWarm = mat("wallWarm", { color: 0xe7dcc8, roughness: 0.88, metalness: 0.02 });
-  const wood = mat("wood", { color: 0x9a6b46, roughness: 0.72, metalness: 0.03 });
-  const woodDark = mat("woodDark", { color: 0x6c4730, roughness: 0.78, metalness: 0.03 });
-  const roof = mat("roof", { color: 0x33352f, roughness: 0.68, metalness: 0.08 });
-  const dark = mat("dark", { color: 0x24251f, roughness: 0.55, metalness: 0.1 });
-  const green = mat("green", { color: 0x6f8352, roughness: 0.96, metalness: 0.0, flatShading: true });
-  const greenDark = mat("greenDark", { color: 0x4f6440, roughness: 0.96, metalness: 0.0, flatShading: true });
-  const hedge = mat("hedge", { color: 0x5a7047, roughness: 0.98, metalness: 0.0, flatShading: true });
-  const sand = mat("sand", { map: noiseTexture("#d6c39b", "#eadab8", "#bda97f", 4, 0.12), roughness: 1, metalness: 0.0 });
-  const track = mat("track", { map: noiseTexture("#a95f46", "#c0775f", "#8b4a36", 6, 0.1), roughness: 0.94, metalness: 0.01 });
-  const metal = mat("metal", { color: 0x8a8f88, roughness: 0.35, metalness: 0.72, envMapIntensity: 1.1 });
-  const white = mat("white", { color: 0xf7f4ea, roughness: 0.78, metalness: 0.01 });
+  const asphalt = mat("asphalt", { map: asphaltTexture(), bumpMap: noiseTexture("#3b3d38", "#555751", "#262724", 10, 0.08), bumpScale: 0.015, roughness: 0.94, metalness: 0.02 });
+  const concrete = mat("concrete", { map: noiseTexture("#dbd4c4", "#ece6d9", "#c2baa8", 6, 0.08), roughness: 0.9, metalness: 0.02 });
+  const concreteDark = mat("concreteDark", { map: noiseTexture("#b4ac9c", "#cbc3b4", "#989082", 4, 0.08), roughness: 0.94, metalness: 0.02 });
+  const wall = mat("wall", { color: 0xebe4d6, roughness: 0.86, metalness: 0.02 });
+  const wallWarm = mat("wallWarm", { color: 0xdfd1bc, roughness: 0.88, metalness: 0.02 });
+  const wood = mat("wood", { color: 0x8f5a34, roughness: 0.72, metalness: 0.03 });
+  const woodDark = mat("woodDark", { color: 0x5c3a23, roughness: 0.78, metalness: 0.03 });
+  const roof = mat("roof", { color: 0x282b26, roughness: 0.68, metalness: 0.08 });
+  const dark = mat("dark", { color: 0x1d1f1a, roughness: 0.55, metalness: 0.1 });
+  const green = mat("green", { color: 0x456339, roughness: 0.95, metalness: 0.0, flatShading: true });
+  const greenDark = mat("greenDark", { color: 0x334d2a, roughness: 0.95, metalness: 0.0, flatShading: true });
+  const hedge = mat("hedge", { color: 0x3a5430, roughness: 0.96, metalness: 0.0, flatShading: true });
+  const sand = mat("sand", { map: noiseTexture("#d8c08e", "#ead5a9", "#bfa570", 4, 0.1), roughness: 1, metalness: 0.0 });
+  const track = mat("track", { map: noiseTexture("#b85c3e", "#cf7252", "#96462d", 6, 0.1), roughness: 0.92, metalness: 0.01 });
+  const metal = mat("metal", { color: 0x767c75, roughness: 0.35, metalness: 0.72, envMapIntensity: 0.9 });
+  const white = mat("white", { color: 0xf4efe3, roughness: 0.78, metalness: 0.01 });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xd7ebe8,
+    color: 0x5e8f94,
     roughness: 0.08,
-    metalness: 0.0,
+    metalness: 0.05,
     transparent: true,
-    opacity: 0.38,
+    opacity: 0.62,
     transmission: 0.0,
-    reflectivity: 0.8,
+    reflectivity: 0.85,
     clearcoat: 1.0,
     clearcoatRoughness: 0.08,
     ior: 1.5,
-    envMapIntensity: 1.4,
+    envMapIntensity: 1.2,
     depthWrite: false,
   });
   mats.glass = glass;
@@ -169,16 +169,16 @@ export function createWorld() {
   const water = new THREE.MeshPhysicalMaterial({
     map: waterTexture(),
     normalMap: waterNormal,
-    normalScale: new THREE.Vector2(0.22, 0.22),
-    color: 0xdaf4f2,
-    roughness: 0.06,
-    metalness: 0.05,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+    color: 0x8ce0e4,
+    roughness: 0.08,
+    metalness: 0.04,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.92,
     reflectivity: 0.9,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 1.8,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.3,
   });
   mats.water = water;
   const lampGlass = new THREE.MeshStandardMaterial({
@@ -230,46 +230,98 @@ export function createWorld() {
     box(w, 0.08, d, asphalt, x, 0.04, z, { cast: false, ...opts });
   const sidewalk = (w, d, x, z) => box(w, 0.12, d, concrete, x, 0.06, z, { cast: false });
 
-  // main boulevard
-  road(12, 112, 0, 0);
-  sidewalk(2.4, 112, -7.2, 0);
-  sidewalk(2.4, 112, 7.2, 0);
+  // main boulevard (connects cleanly to north access road z = -46 and entrance roundabout z = 57.5)
+  road(12, 110, 0, 5);
+  // boulevard sidewalks split cleanly at cross-road intersections
+  [
+    [32, 44],    // south of north-crossroad (28..60)
+    [22, 5],     // between central and north crossroad (-6..16)
+    [23, -29.5], // between north-access and central (-41..-18)
+  ].forEach(([len, cz]) => {
+    sidewalk(2.4, len, -7.2, cz);
+    sidewalk(2.4, len, 7.2, cz);
+  });
 
-  // cross roads (trimmed to built-up area)
-  road(116, 9, 0, 22);
-  sidewalk(116, 1.8, 0, 16.8);
-  sidewalk(116, 1.8, 0, 27.2);
-  road(116, 9, 0, -12);
-  sidewalk(116, 1.8, 0, -17.4);
-  sidewalk(116, 1.8, 0, -6.6);
+  // west & east perimeter avenues connecting all cross-roads into a clean grid
+  [-58, 58].forEach((px) => {
+    road(8, 76.5, px, -11.75);
+  });
+  // outer perimeter sidewalks
+  [-62.8, 62.8].forEach((sx) => {
+    sidewalk(1.6, 78.5, sx, -11.75);
+  });
+  // inner perimeter sidewalks between cross-roads
+  [-53.2, 53.2].forEach((sx) => {
+    sidewalk(1.6, 22, sx, 5);
+    sidewalk(1.6, 23, sx, -29.5);
+  });
+
+  // cross roads connecting west avenue (-58) to east avenue (+58)
+  road(124, 9, 0, 22);
+  [-30.4, 30.4].forEach((cx) => {
+    sidewalk(44, 1.8, cx, 16.8);
+  });
+  // south sidewalk of north-crossroad extends past west/east avenues
+  [-33.6, 33.6].forEach((cx) => {
+    sidewalk(50.4, 1.8, cx, 27.2);
+  });
+
+  road(124, 9, 0, -12);
+  [-30.4, 30.4].forEach((cx) => {
+    sidewalk(44, 1.8, cx, -17.4);
+    sidewalk(44, 1.8, cx, -6.6);
+  });
 
   // north access road
-  road(112, 8, 0, -46);
-  sidewalk(112, 1.6, 0, -50.2);
-  sidewalk(112, 1.6, 0, -41.8);
+  road(124, 8, 0, -46);
+  sidewalk(127.2, 1.6, 0, -50.8);
+  [-30.4, 30.4].forEach((cx) => {
+    sidewalk(44, 1.6, cx, -41.2);
+  });
 
-  // lane markings
-  const dashMat = mat("dash", { color: 0xe9e4d5, roughness: 0.9 });
-  for (let z = -50; z <= 54; z += 8) {
+  // pedestrian footpath connecting north sidewalk -> playground -> running trail
+  sidewalk(2.2, 6.2, 17.5, 30.2);
+  sidewalk(6.5, 2.0, 27.8, 39.5);
+
+  // lane markings (skip intersections)
+  const dashMat = mat("dash", { color: 0xf2ede0, roughness: 0.9 });
+  for (let z = -39; z <= 52; z += 8) {
+    if ((z > 16 && z < 28) || (z > -18 && z < -6)) continue;
     box(0.16, 0.02, 3.4, dashMat, 0, 0.1, z, { cast: false });
   }
-  for (let x = -52; x <= 52; x += 8) {
-    if (Math.abs(x) < 8) continue;
+  for (let x = -48; x <= 48; x += 8) {
+    if (Math.abs(x) < 9) continue;
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, 22, { cast: false });
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, -12, { cast: false });
-  }
-  for (let x = -48; x <= 48; x += 8) {
-    if (Math.abs(x) < 8) continue;
     box(3.4, 0.02, 0.16, dashMat, x, 0.1, -46, { cast: false });
   }
 
-  // roundabout at the entrance
-  cyl(9, 9, 0.1, 48, concreteDark, 0, 0.05, 56, { cast: false });
-  cyl(4.6, 4.6, 0.5, 32, hedge, 0, 0.28, 56, { cast: false });
-  cyl(0.9, 1.1, 3.2, 12, wood, 0, 1.8, 56, { cast: true });
-  ball(2.4, green, 0, 4.2, 56, { detail: 1 });
+  // roundabout at the entrance + connector to main highway
+  road(14, 14, 0, 61);
+  cyl(9.2, 9.2, 0.08, 48, asphalt, 0, 0.04, 57.5, { cast: false });
+  cyl(3.8, 3.8, 0.45, 32, hedge, 0, 0.24, 57.5, { cast: false });
+  cyl(0.85, 1.05, 3.0, 12, wood, 0, 1.7, 57.5, { cast: true });
+  ball(2.2, green, 0, 3.9, 57.5, { detail: 1 });
 
-  /* ---------------- gate + signage ---------------- */
+  // main highway (Jalan Raya Utama) in front of the township
+  road(240, 16, 0, 74);
+  // highway center median split at entrance junction
+  [-64, 64].forEach((mx) => {
+    box(112, 0.18, 0.9, concreteDark, mx, 0.09, 74, { cast: false });
+  });
+  // highway sidewalks
+  [-64.5, 64.5].forEach((sx) => {
+    sidewalk(113, 1.8, sx, 65.1);
+  });
+  sidewalk(240, 1.8, 0, 82.9);
+  // highway lane markings
+  for (let x = -112; x <= 112; x += 10) {
+    if (Math.abs(x) < 9) continue;
+    box(4.2, 0.02, 0.16, dashMat, x, 0.1, 70, { cast: false });
+    box(4.2, 0.02, 0.16, dashMat, x, 0.1, 78, { cast: false });
+  }
+
+  /* ---------------- gate + security post + access barriers ---------------- */
   const gate = new THREE.Group();
   gate.position.set(0, 0, 49);
   root.add(gate);
@@ -290,6 +342,47 @@ export function createWorld() {
   signBack.position.set(0, 5.7, -0.42);
   signBack.rotation.y = Math.PI;
   gate.add(signBack);
+
+  // central security island + modern guard booth
+  box(2.1, 0.18, 8.2, concrete, 0, 0.09, 0, { parent: gate, cast: false });
+  box(1.65, 2.65, 3.8, wall, 0, 1.48, 0, { parent: gate });
+  box(2.5, 0.2, 4.7, roof, 0, 2.9, 0, { parent: gate });
+  box(1.75, 1.15, 2.8, glass, 0, 1.95, 0, { parent: gate, cast: false });
+  box(0.95, 0.45, 1.4, lampGlass, 0, 1.45, 0, { parent: gate, cast: false });
+
+  // RFID access card readers + automated boom barriers (entry: +X, exit: -X)
+  const barrierRedMat = mat("barrierRed", { color: 0xc24432, roughness: 0.45 });
+  const makeGateLane = (side) => {
+    // side = 1 for entry (+X, approaching from +Z), -1 for exit (-X, approaching from -Z)
+    const bx = side * 1.15;
+    const bz = side * 1.2;
+    const readerZ = side * 2.6;
+
+    // access card reader pedestal
+    box(0.26, 1.25, 0.26, dark, bx, 0.72, readerZ, { parent: gate });
+    box(0.28, 0.24, 0.08, white, bx, 1.2, readerZ + side * 0.12, { parent: gate, cast: false });
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0xd9483b,
+      emissive: 0xd9483b,
+      emissiveIntensity: 1.4,
+      roughness: 0.3,
+    });
+    mats[`gateLed-${side}`] = ledMat;
+    box(0.14, 0.08, 0.06, ledMat, bx, 1.38, readerZ + side * 0.12, { parent: gate, cast: false });
+
+    // barrier housing + rotating arm pivot
+    box(0.38, 1.05, 0.38, wallWarm, bx, 0.62, bz, { parent: gate });
+    const pivot = new THREE.Group();
+    pivot.position.set(bx, 1.0, bz);
+    gate.add(pivot);
+    box(4.2, 0.1, 0.08, white, side * 2.1, 0, 0, { parent: pivot });
+    box(1.1, 0.11, 0.09, barrierRedMat, side * 1.4, 0, 0, { parent: pivot, cast: false });
+    box(1.1, 0.11, 0.09, barrierRedMat, side * 3.4, 0, 0, { parent: pivot, cast: false });
+
+    refs.barriers.push({ side, pivot, ledMat, open: 0 });
+  };
+  makeGateLane(1);  // entry lane
+  makeGateLane(-1); // exit lane
 
   /* ---------------- street lamps ---------------- */
   const lampPole = (x, z, ry = 0) => {
@@ -485,8 +578,7 @@ export function createWorld() {
         }
       }
 
-      box(w + 0.9, 0.22, d + 0.9, roof, 0, h + 0.12, 0, { parent: g });
-      box(w + 0.5, 0.5, 0.35, concrete, 0, h + 0.45, d / 2 - 0.2, { parent: g });
+      box(w + 0.9, 0.26, d + 0.9, roof, 0, h + 0.13, 0, { parent: g });
       // entrance canopy
       box(2.2, 0.12, 1.5, wood, 0, 2.6, d / 2 + 0.7, { parent: g });
       box(0.1, 2.5, 0.1, woodDark, -1, 1.25, d / 2 + 1.35, { parent: g });
@@ -495,28 +587,28 @@ export function createWorld() {
     };
 
     const kost = zoneGroup("kost");
-    kost.position.set(-35, 0, 2);
-    kostBuilding(kost, -7, 2, 7, 15, 3, "east");
-    kostBuilding(kost, 9, 2, 7, 15, 3, "west");
-    kostBuilding(kost, 1, -7.5, 13, 6.5, 3, "south");
+    kost.position.set(-34, 0, 5.2);
+    kostBuilding(kost, -7, 1.5, 7, 14, 3, "east");
+    kostBuilding(kost, 9, 1.5, 7, 14, 3, "west");
+    kostBuilding(kost, 1, -6.2, 13, 5.4, 3, "south");
     // courtyard
-    box(20, 0.06, 17, concrete, 1, 0.03, 2, { cast: false });
-    box(7.5, 0.1, 3.4, concreteDark, 1, 0.06, 5.6, { cast: false });
-    box(6.3, 0.42, 2.5, water, 1, 0.24, 5.6, { cast: false });
+    box(19, 0.06, 15, concrete, 1, 0.03, 1.8, { parent: kost, cast: false });
+    box(7.5, 0.1, 3.4, concreteDark, 1, 0.06, 5.0, { parent: kost, cast: false });
+    box(6.3, 0.42, 2.5, water, 1, 0.24, 5.0, { parent: kost, cast: false });
     for (let i = 0; i < 4; i += 1) {
-      box(0.06, 3.1, 0.06, woodDark, -2.6 + i * 2.4, 1.55, 10.2, { parent: kost });
+      box(0.06, 3.1, 0.06, woodDark, -2.6 + i * 2.4, 1.55, 8.8, { parent: kost });
     }
-    box(8.4, 0.16, 3.4, wood, 1, 3.1, 10.6, { parent: kost });
-    bench(-5.5, 9.4, Math.PI, kost);
-    bench(7.4, 9.4, Math.PI, kost);
+    box(8.4, 0.16, 3.2, wood, 1, 3.1, 9.0, { parent: kost });
+    bench(-5.5, 8.2, Math.PI, kost);
+    bench(7.4, 8.2, Math.PI, kost);
     umbrella(-6.2, 1.2, kost);
     umbrella(8.2, 1.2, kost);
-    palm(-9.4, 10.3, 0.9, kost);
-    palm(11.2, 10.6, 0.9, kost);
-    tree(-10.6, -3, 0.9, kost, 1);
-    tree(12.4, -3, 0.9, kost, 1);
+    palm(-9.4, 8.6, 0.9, kost);
+    palm(11.2, 8.6, 0.9, kost);
+    tree(-10.8, -3.5, 0.9, kost, 1);
+    tree(12.2, -3.5, 0.9, kost, 1);
     // management office sign
-    box(2.4, 0.5, 0.1, dark, 1, 2.4, 10.95, { parent: kost, cast: false });
+    box(2.4, 0.5, 0.1, dark, 1, 2.4, 9.35, { parent: kost, cast: false });
 
     /* ---------------- ruko row ---------------- */
     const ruko = zoneGroup("ruko");
@@ -540,11 +632,11 @@ export function createWorld() {
       // side pop-out sign
       box(0.12, 0.9, 1.9, new THREE.MeshStandardMaterial({ color: rukoColors[i], roughness: 0.7 }), 3.56, 4.3, 4.4, { parent: g });
     }
-    // parking bays in front of ruko
+    // parking bays in front of ruko, flush with boulevard driveway
     for (let i = 0; i < 6; i += 1) {
       box(0.08, 0.02, 4.6, white, -50 + i * 7.6, 0.1, 41.4, { cast: false });
     }
-    box(46, 0.05, 4.8, asphalt, -36, 0.06, 41.3, { cast: false });
+    box(46, 0.05, 4.8, asphalt, -31.5, 0.06, 41.3, { cast: false });
     carShell(ruko, -47, 41.4, Math.PI / 2, 0x5d6a5a);
     carShell(ruko, -31, 41.4, Math.PI / 2, 0xb8ae9a);
     carShell(ruko, -16, 41.4, Math.PI / 2, 0x3d4547);
@@ -552,41 +644,41 @@ export function createWorld() {
     /* ---------------- clusters ---------------- */
     const aria = zoneGroup("aria");
     const ariaSpots = [
-      [24, -24, 0.1], [38, -24, -0.05], [52, -24, 0.12],
-      [24, -35, Math.PI - 0.08], [38, -35, Math.PI], [52, -35, Math.PI + 0.06],
+      [20, -24, 0.08], [34, -24, -0.04], [47, -24, 0.08],
+      [20, -35, Math.PI - 0.06], [34, -35, Math.PI], [47, -35, Math.PI + 0.05],
     ];
     ariaSpots.forEach(([x, z, ry], i) => {
       house(aria, x, z, ry, { warm: i % 2 === 0, car: [0xdad4c4, 0x8e9a89, 0x4c5352][i % 3] });
     });
     // internal lane between the two rows of houses
-    box(40, 0.06, 5, concrete, 38, 0.03, -29.5, { cast: false });
-    tree(18, -18, 0.85, aria, 1);
-    tree(58, -18, 0.8, aria, 1);
-    tree(30, -40, 1.0, aria, 0);
+    box(40, 0.06, 5, concrete, 34, 0.03, -29.5, { cast: false });
+    tree(13, -19.5, 0.85, aria, 1);
+    tree(50, -19.5, 0.8, aria, 1);
+    tree(30, -39.5, 0.95, aria, 0);
     bench(32, -29.5, Math.PI / 2, aria);
 
     const terra = zoneGroup("terra");
     const terraSpots = [
-      [-52, -24, -0.12], [-38, -24, 0.06], [-24, -24, -0.08],
-      [-52, -35, Math.PI + 0.04], [-38, -35, Math.PI], [-24, -35, Math.PI - 0.1],
+      [-47, -24, -0.08], [-34, -24, 0.05], [-20, -24, -0.06],
+      [-47, -35, Math.PI + 0.04], [-34, -35, Math.PI], [-20, -35, Math.PI - 0.08],
     ];
     terraSpots.forEach(([x, z, ry], i) => {
       house(terra, x, z, ry, { w: 8.4, d: 7.6, warm: i % 2 === 1, car: [0x6b7b6a, 0xd6cfbf, 0x8a8f86][i % 3] });
     });
     // internal lane between the two rows of houses
-    box(40, 0.06, 5, concrete, -38, 0.03, -29.5, { cast: false });
-    tree(-58, -18, 0.9, terra, 1);
-    tree(-18, -18, 0.85, terra, 1);
-    tree(-38, -40, 1.05, terra, 0);
-    bench(-40, -29.5, -Math.PI / 2, terra);
+    box(40, 0.06, 5, concrete, -34, 0.03, -29.5, { cast: false });
+    tree(-50, -19.5, 0.85, terra, 1);
+    tree(-13, -19.5, 0.85, terra, 1);
+    tree(-34, -39.5, 0.95, terra, 0);
+    bench(-36, -29.5, -Math.PI / 2, terra);
 
     /* ---------------- olympic pool ---------------- */
     const poolZone = zoneGroup("pool");
-    const fairway = mat("fairway", { color: 0x86976a, roughness: 1 });
-    const putt = mat("putt", { color: 0x9fb47c, roughness: 1 });
-    const paintRed = mat("paintRed", { color: 0xa9503c, roughness: 0.7 });
-    const paintBlue = mat("paintBlue", { color: 0x4f7d7d, roughness: 0.7 });
-    const paintYellow = mat("paintYellow", { color: 0xc9a24d, roughness: 0.7 });
+    const fairway = mat("fairway", { color: 0x4e703b, roughness: 0.96 });
+    const putt = mat("putt", { color: 0x67944a, roughness: 0.92 });
+    const paintRed = mat("paintRed", { color: 0xb84a36, roughness: 0.65 });
+    const paintBlue = mat("paintBlue", { color: 0x3b767c, roughness: 0.65 });
+    const paintYellow = mat("paintYellow", { color: 0xd4a23b, roughness: 0.65 });
 
     box(28, 0.06, 22, concrete, 30, 0.03, 6, { cast: false });
     box(19.6, 0.12, 9.8, concreteDark, 30, 0.07, 9, { cast: false });
@@ -773,12 +865,12 @@ export function createWorld() {
     /* ---------------- playground ---------------- */
     const playZone = zoneGroup("play");
     playZone.position.set(9.5, 0, 8.5);
-    box(15, 0.06, 11, sand, 8, 0.03, 30, { cast: false });
+    box(15, 0.06, 11, sand, 8, 0.03, 30, { parent: playZone, cast: false });
     // low timber border
-    box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { cast: false });
-    box(15.4, 0.3, 0.18, wood, 8, 0.15, 35.6, { cast: false });
-    box(0.18, 0.3, 11.2, wood, 0.3, 0.15, 30, { cast: false });
-    box(0.18, 0.3, 11.2, wood, 15.7, 0.15, 30, { cast: false });
+    box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { parent: playZone, cast: false });
+    box(15.4, 0.3, 0.18, wood, 8, 0.15, 35.6, { parent: playZone, cast: false });
+    box(0.18, 0.3, 11.2, wood, 0.3, 0.15, 30, { parent: playZone, cast: false });
+    box(0.18, 0.3, 11.2, wood, 15.7, 0.15, 30, { parent: playZone, cast: false });
 
     // swing frame
     const swing = new THREE.Group();
@@ -832,15 +924,23 @@ export function createWorld() {
     tree(16.4, 37.4, 0.9, playZone, 1);
 
     /* ---------------- perimeter greenery ---------------- */
-    for (let x = -66; x <= 66; x += 13) {
-      if (Math.abs(x) > 6) {
-        tree(x + (x % 2) * 2, 63 + (x % 3) * 2, 0.9 + (Math.abs(x) % 4) * 0.08, root, x % 2 ? 1 : 0);
+    for (let x = -78; x <= 78; x += 9) {
+      if (Math.abs(x) > 10) {
+        tree(x + (x % 3), 62 + Math.abs(x % 4) * 1.6, 0.95 + (Math.abs(x) % 4) * 0.1, root, x % 2 ? 1 : 0);
+        if (Math.abs(x) % 2 === 0) {
+          tree(x - 2, 71 + Math.abs(x % 3) * 2, 1.15, root, 0);
+        }
       }
-      if (Math.abs(x) > 14) tree(x, -92 + (x % 4), 0.95 + (Math.abs(x) % 5) * 0.06, root, 1);
+      if (Math.abs(x) > 12) {
+        tree(x, -90 - Math.abs(x % 4) * 1.5, 1.05 + (Math.abs(x) % 5) * 0.08, root, 1);
+        tree(x + 3, -99 - Math.abs(x % 3) * 2, 1.2, root, 0);
+      }
     }
-    for (let z = -72; z <= 52; z += 15) {
-      tree(-69 + (z % 3), z, 0.9, root, 0);
-      tree(69 - (z % 3), z, 0.9, root, 1);
+    for (let z = -82; z <= 58; z += 9) {
+      tree(-69 + (z % 3), z, 0.95 + Math.abs(z % 3) * 0.1, root, 0);
+      tree(-77 - Math.abs(z % 4), z + 3, 1.15, root, 1);
+      tree(69 - (z % 3), z, 0.95 + Math.abs(z % 3) * 0.1, root, 1);
+      tree(77 + Math.abs(z % 4), z + 3, 1.15, root, 0);
     }
 
     /* ---------------- register zone meshes ---------------- */
@@ -870,6 +970,7 @@ export function createWorld() {
     if (refs.swings) refs.swings.forEach((s) => s.pivot.traverse((o) => animated.add(o)));
     if (refs.flags) refs.flags.forEach((f) => f.pivot.traverse((o) => animated.add(o)));
     if (refs.seesaw) refs.seesaw.traverse((o) => animated.add(o));
+    if (refs.barriers) refs.barriers.forEach((b) => b.pivot.traverse((o) => animated.add(o)));
 
     const buckets = new Map();
     root.traverse((o) => {
