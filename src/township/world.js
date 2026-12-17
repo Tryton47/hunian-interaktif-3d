@@ -232,9 +232,9 @@ export function createWorld() {
 
   // main boulevard (connects cleanly to north access road z = -46 and entrance roundabout z = 57.5)
   road(12, 110, 0, 5);
-  // boulevard sidewalks split cleanly at cross-road intersections
+  // boulevard sidewalks split cleanly at cross-road intersections and stop at gate (z=48)
   [
-    [32, 44],    // south of north-crossroad (28..60)
+    [20, 38],    // between north-crossroad and gate (28..48)
     [22, 5],     // between central and north crossroad (-6..16)
     [23, -29.5], // between north-access and central (-41..-18)
   ].forEach(([len, cz]) => {
@@ -279,9 +279,9 @@ export function createWorld() {
     sidewalk(44, 1.6, cx, -41.2);
   });
 
-  // pedestrian footpath connecting north sidewalk -> playground -> running trail
-  sidewalk(2.2, 6.2, 17.5, 30.2);
-  sidewalk(6.5, 2.0, 27.8, 39.5);
+  // pedestrian footpaths connecting north sidewalk -> playground -> running trail (flush, no overlap)
+  sidewalk(2.2, 5.0, 17.5, 30.4);
+  sidewalk(3.9, 2.0, 27.1, 38.5);
 
   // lane markings (skip intersections)
   const dashMat = mat("dash", { color: 0xf2ede0, roughness: 0.9 });
@@ -321,13 +321,17 @@ export function createWorld() {
     box(4.2, 0.02, 0.16, dashMat, x, 0.1, 78, { cast: false });
   }
 
+  // stop lines at entry (+X) and exit (-X) access-card gates
+  box(4.4, 0.02, 0.28, white, 3.5, 0.1, 51.8, { cast: false });
+  box(4.4, 0.02, 0.28, white, -3.5, 0.1, 46.2, { cast: false });
+
   /* ---------------- gate + security post + access barriers ---------------- */
   const gate = new THREE.Group();
   gate.position.set(0, 0, 49);
   root.add(gate);
-  box(2.2, 6.4, 2.2, wall, -8.4, 3.2, 0, { parent: gate });
-  box(2.2, 6.4, 2.2, wall, 8.4, 3.2, 0, { parent: gate });
-  box(19.6, 0.9, 0.7, roof, 0, 6.6, 0, { parent: gate });
+  box(2.0, 6.4, 2.0, wall, -7.4, 3.2, 0, { parent: gate });
+  box(2.0, 6.4, 2.0, wall, 7.4, 3.2, 0, { parent: gate });
+  box(17.6, 0.9, 0.7, roof, 0, 6.6, 0, { parent: gate });
   const signTex = textTexture("HAVEN TOWNSHIP", { width: 1400, height: 220, size: 108 });
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(12.4, 1.95),
@@ -866,11 +870,13 @@ export function createWorld() {
     const playZone = zoneGroup("play");
     playZone.position.set(9.5, 0, 8.5);
     box(15, 0.06, 11, sand, 8, 0.03, 30, { parent: playZone, cast: false });
-    // low timber border
-    box(15.4, 0.3, 0.18, wood, 8, 0.15, 24.4, { parent: playZone, cast: false });
+    // low timber border with clean walkway openings on north (x=8) and east (z=30)
+    box(6.4, 0.3, 0.18, wood, 3.6, 0.15, 24.4, { parent: playZone, cast: false });
+    box(6.4, 0.3, 0.18, wood, 12.4, 0.15, 24.4, { parent: playZone, cast: false });
     box(15.4, 0.3, 0.18, wood, 8, 0.15, 35.6, { parent: playZone, cast: false });
     box(0.18, 0.3, 11.2, wood, 0.3, 0.15, 30, { parent: playZone, cast: false });
-    box(0.18, 0.3, 11.2, wood, 15.7, 0.15, 30, { parent: playZone, cast: false });
+    box(0.18, 0.3, 4.4, wood, 15.7, 0.15, 26.6, { parent: playZone, cast: false });
+    box(0.18, 0.3, 4.4, wood, 15.7, 0.15, 33.4, { parent: playZone, cast: false });
 
     // swing frame
     const swing = new THREE.Group();
@@ -921,7 +927,7 @@ export function createWorld() {
     // benches for parents
     bench(5.2, 37, Math.PI, playZone);
     bench(11.2, 37, Math.PI, playZone);
-    tree(16.4, 37.4, 0.9, playZone, 1);
+    tree(1.5, 37.6, 0.9, playZone, 1);
 
     /* ---------------- perimeter greenery ---------------- */
     for (let x = -78; x <= 78; x += 9) {
