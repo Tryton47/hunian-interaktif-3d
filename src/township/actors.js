@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadOptionalGLB, instantiateGLB } from "./assets.js";
 
 /* =========================================================
    Haven Township — living layer
@@ -652,19 +653,70 @@ export function createActors({ root, refs }) {
   wheelRimGeo.rotateX(Math.PI / 2);
   const wheelSpokeGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.05, 0.24));
 
-  const carBodyGeos = {
-    lower: trackGeo(new THREE.BoxGeometry(4.35, 0.52, 1.88)),
-    bumperFront: trackGeo(new THREE.BoxGeometry(0.22, 0.28, 1.82)),
-    bumperRear: trackGeo(new THREE.BoxGeometry(0.2, 0.28, 1.82)),
-    hoodSlope: trackGeo(new THREE.BoxGeometry(1.15, 0.14, 1.78)),
-    cabinSedan: trackGeo(new THREE.BoxGeometry(2.1, 0.52, 1.56)),
-    cabinSuv: trackGeo(new THREE.BoxGeometry(2.7, 0.56, 1.62)),
-    glassSedan: trackGeo(new THREE.BoxGeometry(1.94, 0.36, 1.6)),
-    glassSuv: trackGeo(new THREE.BoxGeometry(2.5, 0.38, 1.66)),
-    mirror: trackGeo(new THREE.BoxGeometry(0.12, 0.08, 0.18)),
-    headlight: trackGeo(new THREE.BoxGeometry(0.12, 0.14, 0.36)),
-    taillight: trackGeo(new THREE.BoxGeometry(0.08, 0.12, 0.36)),
+  const extrudeProfile = (pts, depth, bevel = 0.1) => {
+    const s = new THREE.Shape();
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i += 1) s.lineTo(pts[i][0], pts[i][1]);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: depth - bevel * 2,
+      bevelEnabled: true,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 3,
+      curveSegments: 8,
+    });
+    g.translate(0, 0, -(depth - bevel * 2) / 2);
+    return trackGeo(g);
   };
+
+  const carBodyGeos = {
+    sedanBody: extrudeProfile(
+      [
+        [-2.05, 0.34], [2.05, 0.34], [2.12, 0.62], [1.95, 0.8],
+        [0.9, 0.88], [0.22, 1.38], [-0.95, 1.38], [-1.62, 0.92],
+        [-2.08, 0.84], [-2.12, 0.56],
+      ],
+      1.78,
+      0.11,
+    ),
+    suvBody: extrudeProfile(
+      [
+        [-2.05, 0.36], [2.05, 0.36], [2.12, 0.68], [1.95, 0.92],
+        [0.95, 0.98], [0.35, 1.54], [-1.65, 1.52], [-2.02, 1.02],
+        [-2.1, 0.62],
+      ],
+      1.84,
+      0.12,
+    ),
+    sedanGlass: extrudeProfile(
+      [[0.78, 0.92], [0.2, 1.32], [-0.9, 1.32], [-1.46, 0.94]],
+      1.56,
+      0.04,
+    ),
+    suvGlass: extrudeProfile(
+      [[0.84, 1.02], [0.34, 1.46], [-1.52, 1.45], [-1.85, 1.04]],
+      1.62,
+      0.04,
+    ),
+    bumperFront: trackGeo(new THREE.BoxGeometry(0.18, 0.2, 1.72)),
+    bumperRear: trackGeo(new THREE.BoxGeometry(0.18, 0.2, 1.72)),
+    mirror: trackGeo(new THREE.BoxGeometry(0.12, 0.08, 0.18)),
+    headlight: trackGeo(new THREE.BoxGeometry(0.1, 0.12, 0.34)),
+    taillight: trackGeo(new THREE.BoxGeometry(0.08, 0.12, 0.34)),
+  };
+
+  const headBeamMat = new THREE.MeshBasicMaterial({
+    color: 0xffecc2,
+    transparent: true,
+    opacity: 0.08,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  mats.push(headBeamMat);
+  const headBeamGeo = trackGeo(new THREE.ConeGeometry(1.1, 4.8, 12, 1, true));
+  headBeamGeo.rotateZ(Math.PI / 2);
 
   const makeCar = (color, style = "sedan") => {
     const g = new THREE.Group();
@@ -673,39 +725,48 @@ export function createActors({ root, refs }) {
     const chassis = new THREE.Group();
     g.add(chassis);
 
-    const paint = std(color, { roughness: 0.22, metalness: 0.42 });
-    const trim = std(0x232520, { roughness: 0.72, metalness: 0.1 });
-    const glassMat = std(0x202d2c, { roughness: 0.08, metalness: 0.45 });
-    const tireMat = std(0x22241f, { roughness: 0.92 });
-    const rimMat = std(0xc4c7c2, { roughness: 0.28, metalness: 0.78 });
-    const headMat = std(0xfff2cc, { emissive: 0xffdca0, emissiveIntensity: 0.7 });
-    const tailMat = std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.5 });
-
-    // Lower body + bumpers + subtle hood slope
-    makeMesh(carBodyGeos.lower, paint, 0, 0.58, 0, { parent: chassis });
-    makeMesh(carBodyGeos.bumperFront, trim, 2.16, 0.44, 0, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.bumperRear, trim, -2.14, 0.44, 0, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.hoodSlope, paint, 1.42, 0.86, 0, { parent: chassis, rz: -0.08, cast: false });
-
-    // Cabin (sedan vs suv)
-    const isSuv = style === "suv";
-    makeMesh(isSuv ? carBodyGeos.cabinSuv : carBodyGeos.cabinSedan, paint, isSuv ? -0.35 : -0.18, isSuv ? 1.12 : 1.08, 0, {
-      parent: chassis,
+    const paint = new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.2,
+      metalness: 0.35,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
     });
-    makeMesh(isSuv ? carBodyGeos.glassSuv : carBodyGeos.glassSedan, glassMat, isSuv ? -0.35 : -0.18, isSuv ? 1.13 : 1.09, 0, {
+    mats.push(paint);
+    const trim = std(0x232520, { roughness: 0.72, metalness: 0.1 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1a2628,
+      roughness: 0.06,
+      metalness: 0.15,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    });
+    mats.push(glassMat);
+    const tireMat = std(0x22241f, { roughness: 0.92 });
+    const rimMat = std(0xc4c7c2, { roughness: 0.24, metalness: 0.85 });
+    const headMat = std(0xfff2cc, { emissive: 0xffdca0, emissiveIntensity: 0.75 });
+    const tailMat = std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.55 });
+
+    const isSuv = style === "suv";
+    makeMesh(isSuv ? carBodyGeos.suvBody : carBodyGeos.sedanBody, paint, 0, 0, 0, { parent: chassis });
+    makeMesh(isSuv ? carBodyGeos.suvGlass : carBodyGeos.sedanGlass, glassMat, 0, 0, 0, {
       parent: chassis,
       cast: false,
     });
+    makeMesh(carBodyGeos.bumperFront, trim, 2.12, 0.42, 0, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.bumperRear, trim, -2.12, 0.42, 0, { parent: chassis, cast: false });
 
     // Side mirrors
-    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.94, 0.96, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.94, -0.96, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.98, 0.96, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.mirror, paint, 0.62, 0.98, -0.96, { parent: chassis, cast: false });
 
     // Headlights & taillights
-    makeMesh(carBodyGeos.headlight, headMat, 2.16, 0.64, 0.52, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.headlight, headMat, 2.16, 0.64, -0.52, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.taillight, tailMat, -2.16, 0.66, 0.54, { parent: chassis, cast: false });
-    makeMesh(carBodyGeos.taillight, tailMat, -2.16, 0.66, -0.54, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.headlight, headMat, 2.1, 0.64, 0.54, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.headlight, headMat, 2.1, 0.64, -0.54, { parent: chassis, cast: false });
+    makeMesh(headBeamGeo, headBeamMat, 4.4, 0.25, 0.54, { parent: chassis, cast: false });
+    makeMesh(headBeamGeo, headBeamMat, 4.4, 0.25, -0.54, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.taillight, tailMat, -2.12, 0.68, 0.56, { parent: chassis, cast: false });
+    makeMesh(carBodyGeos.taillight, tailMat, -2.12, 0.68, -0.56, { parent: chassis, cast: false });
 
     // 4 wheels: front pair wrapped in steer pivots, all 4 spin around local Z
     const wheels = [];
@@ -747,6 +808,8 @@ export function createActors({ root, refs }) {
     car.group.rotation.y = state.yaw;
 
     actors.push({
+      carStyle: style,
+      carGroup: car.group,
       update(t, dt) {
         const here = loop.getTangentAt(state.u);
         const ahead = loop.getTangentAt((state.u + 0.014) % 1);
@@ -856,6 +919,8 @@ export function createActors({ root, refs }) {
     car.group.position.set(x, 0, zLane);
     car.group.rotation.y = dir > 0 ? 0 : Math.PI;
     actors.push({
+      carStyle: style,
+      carGroup: car.group,
       update(t, dt) {
         const dist = speed * dt;
         x += dir * dist;
@@ -872,11 +937,17 @@ export function createActors({ root, refs }) {
   highwayCar(78, 1, 13.0, 0x7c5c43, -30, "suv");
   highwayCar(78, 1, 11.8, 0x2f3638, 65, "sedan");
 
-  /* ---------------- automated RFID access-card boom barriers ---------------- */
+  /* ---------------- security officer at Pos Security + automated RFID barriers ---------------- */
+  const guard = makePerson({ shirt: 0x2c3b47, pants: 0x1f2428, scale: 1.0 });
+  guard.group.position.set(0.55, 0.18, 49.4);
+  guard.group.rotation.y = 0.2;
+
   if (refs.barriers && refs.barriers.length) {
     const gateCars = [boulevardCar.group, residentCar.group];
+    let guardWave = 0;
     actors.push({
       update(t, dt) {
+        let anyOpen = false;
         for (const b of refs.barriers) {
           let triggered = false;
           for (const cg of gateCars) {
@@ -886,6 +957,7 @@ export function createActors({ root, refs }) {
             if (b.side > 0 && dx > 0.5 && dz > 45.5 && dz < 54.5) triggered = true;
             if (b.side < 0 && dx < -0.5 && dz > 43.5 && dz < 52.5) triggered = true;
           }
+          if (triggered) anyOpen = true;
           b.open += ((triggered ? 1 : 0) - b.open) * Math.min(1, dt * 7);
           b.pivot.rotation.z = b.side * b.open * 1.28;
           if (triggered) {
@@ -896,6 +968,11 @@ export function createActors({ root, refs }) {
             b.ledMat.emissive.setHex(0xd9483b);
           }
         }
+        // Guard monitors traffic and waves/salutes when a car passes the gate
+        guardWave += ((anyOpen ? 1 : 0) - guardWave) * Math.min(1, dt * 6);
+        guard.head.rotation.y = Math.sin(t * 0.9) * 0.35 * (1 - guardWave * 0.7);
+        guard.arms[1].rotation.x = -guardWave * 1.65;
+        guard.elbows[1].rotation.x = -0.25 - guardWave * (0.45 + Math.sin(t * 7) * 0.12);
       },
     });
   }
@@ -1043,9 +1120,25 @@ export function createActors({ root, refs }) {
     },
   });
 
+  /* ---------------- optional HD .glb actor upgrade ---------------- */
+  const mixers = [];
+  const upgradeCarsWithGLB = async (url, targetStyle) => {
+    const gltf = await loadOptionalGLB(url);
+    if (!gltf) return;
+    actors.forEach((a) => {
+      if (a.carStyle !== targetStyle || !a.carGroup) return;
+      const { root: model } = instantiateGLB(gltf, 1.55);
+      a.carGroup.clear();
+      a.carGroup.add(model);
+    });
+  };
+  upgradeCarsWithGLB("/models/sedan.glb", "sedan");
+  upgradeCarsWithGLB("/models/suv.glb", "suv");
+
   /* ---------------- update loop ---------------- */
   const update = (t, dt) => {
     for (const a of actors) a.update(t, dt);
+    for (const m of mixers) m.update(dt);
   };
 
   const dispose = () => {
@@ -1054,5 +1147,9 @@ export function createActors({ root, refs }) {
     matCache.clear();
   };
 
-  return { update, dispose };
+  const setMood = (nextMood) => {
+    headBeamMat.opacity = nextMood === "dusk" ? 0.22 : 0.04;
+  };
+
+  return { update, dispose, setMood };
 }

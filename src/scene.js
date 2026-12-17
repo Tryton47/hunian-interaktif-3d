@@ -7,6 +7,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ZONES, ZONE_MAP } from "./township/data.js";
 import { createWorld } from "./township/world.js";
 import { createActors } from "./township/actors.js";
+import { loadOptionalHDR } from "./township/assets.js";
 
 /* =========================================================
    Haven Township — interactive masterplan scene
@@ -42,10 +43,30 @@ export function createTownshipScene(canvas, options = {}) {
   // Environment for realistic reflections (glass/water/metal) without washing out matte surfaces
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new RoomEnvironment();
-  const envTex = pmrem.fromScene(envScene, 0.04).texture;
+  let envTex = pmrem.fromScene(envScene, 0.04).texture;
+  let dayHdr = null;
+  let duskHdr = null;
   scene.environment = envTex;
   scene.environmentIntensity = 0.35;
   envScene.dispose();
+
+  // Automatically upgrade reflections if user places public/env/day.hdr or dusk.hdr
+  loadOptionalHDR("/env/day.hdr", pmrem).then((tex) => {
+    if (!tex || disposed) return;
+    dayHdr = tex;
+    if (mood === "day") {
+      scene.environment = dayHdr;
+      scene.environmentIntensity = 0.85;
+    }
+  });
+  loadOptionalHDR("/env/dusk.hdr", pmrem).then((tex) => {
+    if (!tex || disposed) return;
+    duskHdr = tex;
+    if (mood === "dusk") {
+      scene.environment = duskHdr;
+      scene.environmentIntensity = 0.75;
+    }
+  });
 
   // Post-processing: crisp render + subtle bloom + proper ACES/sRGB OutputPass
   const composer = new EffectComposer(renderer);
@@ -62,6 +83,8 @@ export function createTownshipScene(canvas, options = {}) {
   const skyUniforms = {
     topColor: { value: new THREE.Color(0x7ca7c7) },
     bottomColor: { value: new THREE.Color(0xe6eff0) },
+    sunDir: { value: new THREE.Vector3(62, 108, 48).normalize() },
+    sunColor: { value: new THREE.Color(0xfff6e0) },
     offset: { value: 24 },
     exponent: { value: 0.72 },
   };
@@ -82,12 +105,19 @@ export function createTownshipScene(canvas, options = {}) {
       fragmentShader: `
         uniform vec3 topColor;
         uniform vec3 bottomColor;
+        uniform vec3 sunDir;
+        uniform vec3 sunColor;
         uniform float offset;
         uniform float exponent;
         varying vec3 vWorld;
         void main() {
+          vec3 dir = normalize(vWorld);
           float h = normalize(vWorld + vec3(0.0, offset, 0.0)).y;
-          gl_FragColor = vec4(mix(bottomColor, topColor, pow(max(h, 0.0), exponent)), 1.0);
+          vec3 col = mix(bottomColor, topColor, pow(max(h, 0.0), exponent));
+          float sunDot = max(dot(dir, normalize(sunDir)), 0.0);
+          col += sunColor * pow(sunDot, 24.0) * 0.25;
+          col += sunColor * smoothstep(0.996, 0.9994, sunDot) * 0.85;
+          gl_FragColor = vec4(col, 1.0);
         }
       `,
     }),
@@ -121,6 +151,12 @@ export function createTownshipScene(canvas, options = {}) {
   const bounce = new THREE.DirectionalLight(0xffdfb8, 0.1);
   bounce.position.set(0, -20, 60);
   scene.add(bounce);
+
+  // Subtle architectural highlight light that tracks the focused zone
+  const focusLight = new THREE.PointLight(0xfff1d6, 0, 52, 1.5);
+  focusLight.position.set(0, 18, 0);
+  scene.add(focusLight);
+  let focusLightTargetIntensity = 0;
 
   /* ---------------- world + actors ---------------- */
   const world = createWorld();
@@ -457,11 +493,14 @@ export function createTownshipScene(canvas, options = {}) {
     if (mood === "dusk") {
       skyUniforms.topColor.value.setHex(0x1b2b47);
       skyUniforms.bottomColor.value.setHex(0xe5834e);
+      skyUniforms.sunDir.value.set(95, 24, 30).normalize();
+      skyUniforms.sunColor.value.setHex(0xffb46e);
       skyUniforms.exponent.value = 0.56;
       scene.fog.color.setHex(0xc97c57);
       scene.fog.near = 340;
       scene.fog.far = 900;
-      scene.environmentIntensity = 0.18;
+      scene.environment = duskHdr || envTex;
+      scene.environmentIntensity = duskHdr ? 0.75 : 0.18;
       sun.position.set(95, 24, 30);
       sun.color.setHex(0xff8d45);
       sun.intensity = 2.65;
@@ -476,6 +515,10 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0xffb970);
       world.mats.glass.emissiveIntensity = 0.45;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.55;
+      if (world.refs.duskLights) {
+        world.refs.duskLights.forEach((pl) => { pl.intensity = 16; });
+      }
+      actors.setMood?.("dusk");
       renderer.toneMappingExposure = 0.95;
       bloomPass.strength = 0.2;
       bloomPass.threshold = 0.85;
@@ -483,11 +526,14 @@ export function createTownshipScene(canvas, options = {}) {
     } else {
       skyUniforms.topColor.value.setHex(0x7ca7c7);
       skyUniforms.bottomColor.value.setHex(0xe6eff0);
+      skyUniforms.sunDir.value.set(62, 108, 48).normalize();
+      skyUniforms.sunColor.value.setHex(0xfff6e0);
       skyUniforms.exponent.value = 0.72;
       scene.fog.color.setHex(0xdbe5dc);
       scene.fog.near = 380;
       scene.fog.far = 950;
-      scene.environmentIntensity = 0.35;
+      scene.environment = dayHdr || envTex;
+      scene.environmentIntensity = dayHdr ? 0.85 : 0.35;
       sun.position.set(62, 108, 48);
       sun.color.setHex(0xfff4db);
       sun.intensity = 2.45;
@@ -502,6 +548,10 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0x000000);
       world.mats.glass.emissiveIntensity = 0;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 0.0;
+      if (world.refs.duskLights) {
+        world.refs.duskLights.forEach((pl) => { pl.intensity = 0; });
+      }
+      actors.setMood?.("day");
       renderer.toneMappingExposure = 0.96;
       bloomPass.strength = 0.05;
       bloomPass.threshold = 0.96;
@@ -534,6 +584,8 @@ export function createTownshipScene(canvas, options = {}) {
     if (!z) return;
     activeZone = id;
     autoRotate = false;
+    focusLight.position.set(z.center[0], 16, z.center[2]);
+    focusLightTargetIntensity = mood === "dusk" ? 26 : 14;
     startFlight(z.camera, z.target, mobileQuery.matches ? 46 : 38, 0.45);
     lastInteraction = performance.now();
     onFocusChange(z);
@@ -543,6 +595,7 @@ export function createTownshipScene(canvas, options = {}) {
   const resetView = () => {
     activeZone = null;
     autoRotate = !reduceMotion;
+    focusLightTargetIntensity = 0;
     overviewNow();
     onFocusChange(null);
   };
@@ -614,6 +667,7 @@ export function createTownshipScene(canvas, options = {}) {
     }
 
     actors.update(t, dt);
+    focusLight.intensity += (focusLightTargetIntensity - focusLight.intensity) * easeTo(dt, 4.5);
 
     // water drifts and breathes, lamps warm up with a soft flicker at dusk
     const water = world.mats.water;
@@ -713,6 +767,8 @@ export function createTownshipScene(canvas, options = {}) {
         pollen.material.dispose();
       }
       envTex.dispose();
+      if (dayHdr) dayHdr.dispose();
+      if (duskHdr) duskHdr.dispose();
       pmrem.dispose();
       composer.dispose();
       renderer.dispose();

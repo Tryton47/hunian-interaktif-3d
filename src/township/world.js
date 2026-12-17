@@ -107,7 +107,7 @@ export function createWorld() {
   const mats = {};
   const zones = {};
   const pickables = [];
-  const refs = { lamps: [], flags: [], seesaw: null, barriers: [] };
+  const refs = { lamps: [], flags: [], seesaw: null, barriers: [], duskLights: [] };
 
   const mat = (name, params) => {
     const m = new THREE.MeshStandardMaterial(params);
@@ -142,9 +142,9 @@ export function createWorld() {
   const woodDark = mat("woodDark", { color: 0x5c3a23, roughness: 0.78, metalness: 0.03 });
   const roof = mat("roof", { color: 0x282b26, roughness: 0.68, metalness: 0.08 });
   const dark = mat("dark", { color: 0x1d1f1a, roughness: 0.55, metalness: 0.1 });
-  const green = mat("green", { color: 0x456339, roughness: 0.95, metalness: 0.0, flatShading: true });
-  const greenDark = mat("greenDark", { color: 0x334d2a, roughness: 0.95, metalness: 0.0, flatShading: true });
-  const hedge = mat("hedge", { color: 0x3a5430, roughness: 0.96, metalness: 0.0, flatShading: true });
+  const green = mat("green", { color: 0x456339, roughness: 0.88, metalness: 0.0 });
+  const greenDark = mat("greenDark", { color: 0x334d2a, roughness: 0.9, metalness: 0.0 });
+  const hedge = mat("hedge", { color: 0x3a5430, roughness: 0.92, metalness: 0.0 });
   const sand = mat("sand", { map: noiseTexture("#d8c08e", "#ead5a9", "#bfa570", 4, 0.1), roughness: 1, metalness: 0.0 });
   const track = mat("track", { map: noiseTexture("#b85c3e", "#cf7252", "#96462d", 6, 0.1), roughness: 0.92, metalness: 0.01 });
   const metal = mat("metal", { color: 0x767c75, roughness: 0.35, metalness: 0.72, envMapIntensity: 0.9 });
@@ -217,7 +217,7 @@ export function createWorld() {
   const cyl = (rt, rb, h, seg, m, x, y, z, opts) =>
     add(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, opts);
   const ball = (r, m, x, y, z, opts) =>
-    add(new THREE.IcosahedronGeometry(r, opts?.detail ?? 1), m, x, y, z, opts);
+    add(new THREE.SphereGeometry(r, opts?.segs ?? 14, opts?.rings ?? 10), m, x, y, z, opts);
 
   /* ---------------- ground + roads ---------------- */
   const ground = add(new THREE.PlaneGeometry(2400, 2400), grass, 0, 0, -10, {
@@ -325,6 +325,25 @@ export function createWorld() {
   box(4.4, 0.02, 0.28, white, 3.5, 0.1, 51.8, { cast: false });
   box(4.4, 0.02, 0.28, white, -3.5, 0.1, 46.2, { cast: false });
 
+  // zebra crossings at main boulevard intersections
+  const zebra = (cx, cz, vertical = false) => {
+    for (let i = -3; i <= 3; i += 1) {
+      if (vertical) {
+        box(1.5, 0.02, 0.42, dashMat, cx, 0.095, cz + i * 1.1, { cast: false });
+      } else {
+        box(0.42, 0.02, 1.5, dashMat, cx + i * 1.3, 0.095, cz, { cast: false });
+      }
+    }
+  };
+  zebra(0, 16.6, false);
+  zebra(0, 27.4, false);
+  zebra(0, -6.6, false);
+  zebra(0, -17.4, false);
+  zebra(-7.4, 22, true);
+  zebra(7.4, 22, true);
+  zebra(-7.4, -12, true);
+  zebra(7.4, -12, true);
+
   /* ---------------- gate + security post + access barriers ---------------- */
   const gate = new THREE.Group();
   gate.position.set(0, 0, 49);
@@ -409,6 +428,25 @@ export function createWorld() {
     lampPole(x, 15.6, -Math.PI / 2);
     lampPole(x, -18.4, Math.PI / 2);
   }
+  // highway street lamps
+  for (let x = -78; x <= 78; x += 26) {
+    if (Math.abs(x) < 10) continue;
+    lampPole(x, 65.1, -Math.PI / 2);
+  }
+  // real warm architectural/street light pools for dusk mode
+  [
+    [0, 4.2, 49, 18],
+    [0, 5.2, 57.5, 22],
+    [0, 5.0, 22, 24],
+    [0, 5.0, -12, 24],
+    [30, 4.5, 6, 24],
+    [-34, 4.5, 5, 22],
+  ].forEach(([lx, ly, lz, dist]) => {
+    const pl = new THREE.PointLight(0xffb86c, 0, dist, 1.7);
+    pl.position.set(lx, ly, lz);
+    root.add(pl);
+    refs.duskLights.push(pl);
+  });
 
   /* ---------------- zone helper ---------------- */
   const zoneGroup = (id) => {
@@ -425,12 +463,15 @@ export function createWorld() {
       g.position.set(x, 0, z);
       g.scale.setScalar(s);
       parent.add(g);
-      cyl(0.1, 0.16, 2.2, 7, woodDark, 0, 1.1, 0, { parent: g });
-      const foliage = tone ? greenDark : green;
-      ball(1.15, foliage, 0, 2.9, 0, { parent: g, detail: 1 });
-      ball(0.78, foliage, -0.8, 2.4, 0.35, { parent: g, detail: 1 });
-      ball(0.66, foliage, 0.75, 2.55, -0.3, { parent: g, detail: 1 });
-      ball(0.5, foliage, 0.1, 3.7, 0.2, { parent: g, detail: 1 });
+      cyl(0.09, 0.17, 2.2, 8, woodDark, 0, 1.1, 0, { parent: g });
+      cyl(0.04, 0.07, 1.1, 6, woodDark, -0.28, 2.05, 0.1, { parent: g, rz: 0.45 });
+      cyl(0.04, 0.07, 1.0, 6, woodDark, 0.25, 2.0, -0.1, { parent: g, rz: -0.42 });
+      const upper = tone ? greenDark : green;
+      const lower = greenDark;
+      ball(1.12, upper, 0, 3.05, 0, { parent: g });
+      ball(0.8, lower, -0.78, 2.45, 0.34, { parent: g });
+      ball(0.68, lower, 0.74, 2.55, -0.28, { parent: g });
+      ball(0.54, upper, 0.1, 3.78, 0.18, { parent: g });
       return g;
     };
 
@@ -489,23 +530,47 @@ export function createWorld() {
       return g;
     };
 
+    const parkedShape = new THREE.Shape();
+    [
+      [-2.05, 0.34], [2.05, 0.34], [2.12, 0.62], [1.95, 0.8],
+      [0.9, 0.88], [0.22, 1.38], [-0.95, 1.38], [-1.62, 0.92],
+      [-2.08, 0.84], [-2.12, 0.56],
+    ].forEach(([px, py], idx) => (idx === 0 ? parkedShape.moveTo(px, py) : parkedShape.lineTo(px, py)));
+    parkedShape.closePath();
+    const parkedCarGeo = new THREE.ExtrudeGeometry(parkedShape, {
+      depth: 1.56,
+      bevelEnabled: true,
+      bevelThickness: 0.11,
+      bevelSize: 0.11,
+      bevelSegments: 3,
+    });
+    parkedCarGeo.translate(0, 0, -0.78);
+    geos.push(parkedCarGeo);
+
     const carShell = (parent, x, z, ry, color) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       g.rotation.y = ry;
       parent.add(g);
-      const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.35 });
+      const paint = new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: 0.22,
+        metalness: 0.35,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+      });
       mats[`paint-${color}`] = paint;
-      box(4.3, 0.62, 1.85, paint, 0, 0.62, 0, { parent: g });
-      box(2.35, 0.56, 1.6, paint, -0.15, 1.16, 0, { parent: g });
-      box(2.1, 0.38, 1.64, glass, -0.15, 1.2, 0, { parent: g, cast: false });
-      const wheel = () => add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 12), dark, 0, 0, 0, { parent: g });
-      [[-1.35, 0.85], [1.35, 0.85], [-1.35, -0.85], [1.35, -0.85]].forEach(([wx, wz]) => {
+      const body = new THREE.Mesh(parkedCarGeo, paint);
+      body.castShadow = true;
+      body.receiveShadow = false;
+      g.add(body);
+      box(1.75, 0.34, 1.62, glass, -0.25, 1.12, 0, { parent: g, cast: false });
+      const wheel = () => add(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 14), dark, 0, 0, 0, { parent: g });
+      [[-1.35, 0.86], [1.35, 0.86], [-1.35, -0.86], [1.35, -0.86]].forEach(([wx, wz]) => {
         const w = wheel();
-        w.position.set(wx, 0.36, wz);
+        w.position.set(wx, 0.35, wz);
         w.rotation.x = Math.PI / 2;
       });
-      box(0.5, 0.16, 1.5, white, 2.14, 0.6, 0, { parent: g, cast: false });
       return g;
     };
 
@@ -523,13 +588,22 @@ export function createWorld() {
       box(w + 0.8, 0.22, d + 0.8, roof, 0, 3.42, 0, { parent: g });
       if (two) {
         box(w * 0.64, 2.1, d * 0.78, wall, -w * 0.08, 4.55, -0.2, { parent: g });
-        box(w * 0.64 + 0.55, 0.2, d * 0.78 + 0.55, roof, -w * 0.08, 5.68, -0.2, { parent: g });
+        box(w * 0.64 + 0.65, 0.16, d * 0.78 + 0.65, roof, -w * 0.08, 5.64, -0.2, { parent: g });
+        const hip = add(new THREE.ConeGeometry(Math.max(w, d) * 0.48, 1.15, 4), roof, -w * 0.08, 6.28, -0.2, {
+          parent: g,
+          ry: Math.PI / 4,
+        });
+        hip.scale.set(1.0, 1.0, (d * 0.78) / (w * 0.64));
         box(w * 0.52, 0.9, 0.05, glass, -w * 0.08, 4.7, d * 0.39 + 0.15, { parent: g, cast: false });
       }
 
-      // ground-floor glazing + wood screen
-      box(w * 0.46, 1.75, 0.06, glass, -w * 0.16, 1.55, d / 2 + 0.04, { parent: g, cast: false });
-      box(w * 0.24, 2.15, 0.06, glass, w * 0.25, 1.5, d / 2 + 0.04, { parent: g, cast: false });
+      // ground-floor glazing + recessed dark frames + warm interior backing
+      box(w * 0.48, 1.84, 0.04, dark, -w * 0.16, 1.55, d / 2 + 0.01, { parent: g, cast: false });
+      box(w * 0.44, 1.72, 0.04, windowLit, -w * 0.16, 1.55, d / 2 + 0.025, { parent: g, cast: false });
+      box(w * 0.46, 1.75, 0.06, glass, -w * 0.16, 1.55, d / 2 + 0.05, { parent: g, cast: false });
+      box(w * 0.26, 2.22, 0.04, dark, w * 0.25, 1.5, d / 2 + 0.01, { parent: g, cast: false });
+      box(w * 0.22, 2.1, 0.04, windowLit, w * 0.25, 1.5, d / 2 + 0.025, { parent: g, cast: false });
+      box(w * 0.24, 2.15, 0.06, glass, w * 0.25, 1.5, d / 2 + 0.05, { parent: g, cast: false });
       box(w * 0.14, 2.8, 0.09, wood, -w * 0.4, 1.55, d / 2 + 0.07, { parent: g });
       for (let i = 0; i < 4; i += 1) {
         box(0.07, 2.6, 0.13, woodDark, -w * 0.4 - 0.4 + i * 0.22, 1.55, d / 2 + 0.09, { parent: g });
