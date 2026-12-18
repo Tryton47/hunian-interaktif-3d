@@ -587,6 +587,7 @@ h2 em {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--ink);
+  transform: translateY(-1px);
 }
 .hero__option--sewa:hover, .hero__option--sewa:focus-visible { background: var(--green); border-color: var(--green); }
 .hero__option--invest:hover, .hero__option--invest:focus-visible { background: var(--brass-ink); border-color: var(--brass-ink); }
