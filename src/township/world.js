@@ -299,6 +299,7 @@ export function createWorld() {
   // roundabout at the entrance + connector to main highway
   road(14, 14, 0, 61);
   cyl(9.2, 9.2, 0.08, 48, asphalt, 0, 0.04, 57.5, { cast: false });
+  cyl(4.1, 4.1, 0.14, 32, concrete, 0, 0.07, 57.5, { cast: false });
   cyl(3.8, 3.8, 0.45, 32, hedge, 0, 0.24, 57.5, { cast: false });
   cyl(0.85, 1.05, 3.0, 12, wood, 0, 1.7, 57.5, { cast: true });
   ball(2.2, green, 0, 3.9, 57.5, { detail: 1 });
@@ -319,6 +320,7 @@ export function createWorld() {
     if (Math.abs(x) < 9) continue;
     box(4.2, 0.02, 0.16, dashMat, x, 0.1, 70, { cast: false });
     box(4.2, 0.02, 0.16, dashMat, x, 0.1, 78, { cast: false });
+    box(0.24, 0.06, 0.18, lampGlass, x, 0.2, 74, { cast: false });
   }
 
   // stop lines at entry (+X) and exit (-X) access-card gates
