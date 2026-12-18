@@ -873,6 +873,12 @@ export function createWorld() {
     flag(-8, -62);
     flag(14, -66);
     flag(34, -62);
+    // tee-box markers
+    [[-38, -59], [-14, -58], [10, -61], [28, -58]].forEach(([tx, tz]) => {
+      box(1.8, 0.08, 1.1, putt, tx, 0.06, tz, { parent: golfZone, cast: false });
+      ball(0.11, white, tx - 0.65, 0.14, tz - 0.35, { parent: golfZone, cast: false, segs: 8, rings: 6 });
+      ball(0.11, white, tx - 0.65, 0.14, tz + 0.35, { parent: golfZone, cast: false, segs: 8, rings: 6 });
+    });
 
     // winding path, kept inside the fairway
     for (let i = 0; i < 12; i += 1) {
