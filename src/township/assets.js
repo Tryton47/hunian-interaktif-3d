@@ -19,7 +19,8 @@ const rgbeLoader = new RGBELoader();
 
 async function headExists(url) {
   try {
-    const res = await fetch(url, { method: "HEAD" });
+    const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(3500) : undefined;
+    const res = await fetch(url, { method: "HEAD", signal });
     return res.ok;
   } catch {
     return false;
