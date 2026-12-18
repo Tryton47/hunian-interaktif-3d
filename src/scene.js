@@ -157,6 +157,8 @@ export function createTownshipScene(canvas, options = {}) {
   focusLight.position.set(0, 18, 0);
   scene.add(focusLight);
   let focusLightTargetIntensity = 0;
+  let duskLightTarget = 0;
+  let duskLightCur = 0;
 
   /* ---------------- world + actors ---------------- */
   const world = createWorld();
@@ -515,9 +517,7 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0xffb970);
       world.mats.glass.emissiveIntensity = 0.45;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 1.55;
-      if (world.refs.duskLights) {
-        world.refs.duskLights.forEach((pl) => { pl.intensity = 16; });
-      }
+      duskLightTarget = 16;
       actors.setMood?.("dusk");
       renderer.toneMappingExposure = 0.95;
       bloomPass.strength = 0.2;
@@ -548,9 +548,7 @@ export function createTownshipScene(canvas, options = {}) {
       world.mats.glass.emissive.setHex(0x000000);
       world.mats.glass.emissiveIntensity = 0;
       if (world.mats.windowLit) world.mats.windowLit.emissiveIntensity = 0.0;
-      if (world.refs.duskLights) {
-        world.refs.duskLights.forEach((pl) => { pl.intensity = 0; });
-      }
+      duskLightTarget = 0;
       actors.setMood?.("day");
       renderer.toneMappingExposure = 0.96;
       bloomPass.strength = 0.05;
@@ -668,6 +666,10 @@ export function createTownshipScene(canvas, options = {}) {
 
     actors.update(t, dt);
     focusLight.intensity += (focusLightTargetIntensity - focusLight.intensity) * easeTo(dt, 4.5);
+    if (world.refs.duskLights && Math.abs(duskLightTarget - duskLightCur) > 0.01) {
+      duskLightCur += (duskLightTarget - duskLightCur) * easeTo(dt, 3.5);
+      world.refs.duskLights.forEach((pl) => { pl.intensity = duskLightCur; });
+    }
 
     // water drifts and breathes, lamps warm up with a soft flicker at dusk
     const water = world.mats.water;
