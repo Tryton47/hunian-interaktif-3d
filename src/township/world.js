@@ -778,8 +778,13 @@ export function createWorld() {
     for (let i = 0; i < 6; i += 1) {
       box(0.8, 0.12, 0.5, concreteDark, 21.9, 0.55, 5.9 + i * 1.24, { cast: false });
     }
-    // steps into the water
+    // steps into the water + chrome handrails
     box(2.4, 0.5, 1.2, concreteDark, 30, 0.28, 12.5, { cast: false });
+    [29.1, 30.9].forEach((rx) => {
+      cyl(0.035, 0.035, 0.75, 8, metal, rx, 0.85, 13.0, { parent: poolZone });
+      cyl(0.035, 0.035, 0.75, 8, metal, rx, 0.65, 12.1, { parent: poolZone });
+      box(0.06, 0.06, 0.95, metal, rx, 1.08, 12.55, { parent: poolZone, rx: 0.22 });
+    });
 
     // clubhouse sits on the north end of the deck, clear of the water
     box(15, 4.2, 7.4, wall, 30, 2.1, -1.3);
