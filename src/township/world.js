@@ -372,8 +372,12 @@ export function createWorld() {
   box(2.1, 0.18, 8.2, concrete, 0, 0.09, 0, { parent: gate, cast: false });
   box(1.65, 2.65, 3.8, wall, 0, 1.48, 0, { parent: gate });
   box(2.5, 0.2, 4.7, roof, 0, 2.9, 0, { parent: gate });
+  box(2.56, 0.06, 4.76, metal, 0, 3.01, 0, { parent: gate, cast: false });
   box(1.75, 1.15, 2.8, glass, 0, 1.95, 0, { parent: gate, cast: false });
   box(0.95, 0.45, 1.4, lampGlass, 0, 1.45, 0, { parent: gate, cast: false });
+  // barrier receiving posts on outer curb edges
+  box(0.22, 0.95, 0.22, dark, 5.55, 0.56, 1.2, { parent: gate });
+  box(0.22, 0.95, 0.22, dark, -5.55, 0.56, -1.2, { parent: gate });
 
   // RFID access card readers + automated boom barriers (entry: +X, exit: -X)
   const barrierRedMat = mat("barrierRed", { color: 0xc24432, roughness: 0.45 });
