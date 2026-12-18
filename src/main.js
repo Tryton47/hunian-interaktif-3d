@@ -274,7 +274,7 @@ moodButtons.forEach((btn) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (navLinks?.classList.contains("is-open")) closeMenu();
-  else if (panel?.classList.contains("is-open")) closePanel();
+  else if (panel?.classList.contains("is-open")) resetView();
 });
 
 /* ---------------- nav ---------------- */
