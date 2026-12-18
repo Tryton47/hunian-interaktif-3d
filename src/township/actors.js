@@ -745,7 +745,13 @@ export function createActors({ root, refs }) {
     const tireMat = std(0x22241f, { roughness: 0.92 });
     const rimMat = std(0xc4c7c2, { roughness: 0.24, metalness: 0.85 });
     const headMat = std(0xfff2cc, { emissive: 0xffdca0, emissiveIntensity: 0.75 });
-    const tailMat = std(0x8c2f24, { emissive: 0x9b3427, emissiveIntensity: 0.55 });
+    const tailMat = new THREE.MeshStandardMaterial({
+      color: 0x8c2f24,
+      emissive: 0xb83526,
+      emissiveIntensity: 0.5,
+      roughness: 0.4,
+    });
+    mats.push(tailMat);
 
     const isSuv = style === "suv";
     makeMesh(isSuv ? carBodyGeos.suvBody : carBodyGeos.sedanBody, paint, 0, 0, 0, { parent: chassis });
@@ -791,7 +797,7 @@ export function createActors({ root, refs }) {
       wheels.push(spin);
     });
 
-    return { group: g, chassis, wheels, frontSteers };
+    return { group: g, chassis, wheels, frontSteers, tailMat };
   };
 
   const carDriver = (loop, speed, color, startU = 0, style = "sedan", opts = {}) => {
@@ -828,6 +834,7 @@ export function createActors({ root, refs }) {
         const prevSpeed = state.speed;
         state.speed += (want - state.speed) * Math.min(1, dt * 2.6);
         const accel = (state.speed - prevSpeed) / Math.max(dt, 0.016);
+        car.tailMat.emissiveIntensity = accel < -0.45 ? 1.85 : 0.5;
 
         const dist = state.speed * dt;
         state.u = (state.u + dist / len) % 1;
