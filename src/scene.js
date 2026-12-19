@@ -17,7 +17,7 @@ const clamp = THREE.MathUtils.clamp;
 
 export function createTownshipScene(canvas, options = {}) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const mobileQuery = window.matchMedia("(max-width: 780px)");
+  const mobileQuery = window.matchMedia("(max-width: 900px)");
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -134,11 +134,11 @@ export function createTownshipScene(canvas, options = {}) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 300;
-  sun.shadow.camera.left = -95;
-  sun.shadow.camera.right = 95;
-  sun.shadow.camera.top = 100;
-  sun.shadow.camera.bottom = -105;
+  sun.shadow.camera.far = 280;
+  sun.shadow.camera.left = -82;
+  sun.shadow.camera.right = 82;
+  sun.shadow.camera.top = 92;
+  sun.shadow.camera.bottom = -92;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.28;
   scene.add(sun);
