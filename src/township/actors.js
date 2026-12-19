@@ -630,8 +630,10 @@ export function createActors({ root, refs }) {
         const flapAmp = clampNum((glideCycle + 0.35) * 1.4, 0.05, 1);
 
         const soarY = Math.sin(t * 0.45 + b.phase) * 1.1;
+        const climbSlope = Math.cos(t * 0.45 + b.phase) * 0.12;
         b.g.position.set(x, b.height + soarY, z);
         b.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        b.g.rotation.x = -climbSlope;
         // Bank gently inward while circling
         b.g.rotation.z = 0.18 + Math.sin(t * 0.6 + b.phase) * 0.06;
 
