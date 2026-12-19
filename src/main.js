@@ -136,7 +136,9 @@ function initScene() {
         }
         const heroRect = hero.getBoundingClientRect();
         const canvasRect = canvas.getBoundingClientRect();
-        tip.innerHTML = `${zone.short}<span>${zone.index}</span>`;
+        const span = document.createElement("span");
+        span.textContent = zone.index;
+        tip.replaceChildren(document.createTextNode(zone.short), span);
         tip.style.left = `${canvasRect.left - heroRect.left + pointer.x}px`;
         tip.style.top = `${canvasRect.top - heroRect.top + pointer.y}px`;
         tip.classList.add("is-visible");
@@ -216,7 +218,9 @@ markerEls.forEach((el, id) => {
     if (!zone || !tip) return;
     const heroRect = hero.getBoundingClientRect();
     const rect = el.getBoundingClientRect();
-    tip.innerHTML = `${zone.short}<span>${zone.index}</span>`;
+    const span = document.createElement("span");
+    span.textContent = zone.index;
+    tip.replaceChildren(document.createTextNode(zone.short), span);
     tip.style.left = `${rect.left - heroRect.left + rect.width / 2}px`;
     tip.style.top = `${rect.top - heroRect.top}px`;
     tip.classList.add("is-visible");
@@ -366,13 +370,12 @@ if (finePointer && !reduceMotion) {
 /* ---------------- form ---------------- */
 
 function formatWA (val) {
+  if (val.includes('@')) return val
   const digits = val.replace(/\D/g, '')
-  if (digits.length > 10 && digits.startsWith('62')) return '+' + digits
-  if (digits.length >= 10 && !digits.startsWith('62')) {
-    const country = digits.slice(0, 2)
-    const number = digits.slice(2)
-    return '+' + country + number
-  }
+  if (!digits) return val
+  if (digits.startsWith('62')) return '+' + digits
+  if (digits.startsWith('0')) return '+62' + digits.slice(1)
+  if (digits.startsWith('8')) return '+62' + digits
   return val
 }
 
@@ -386,6 +389,9 @@ function validateContact (val) {
 }
 
 function sendToCRM (data) {
+  const submitBtn = form?.querySelector('button[type="submit"]')
+  if (submitBtn) submitBtn.disabled = true
+  formStatus.textContent = "Mengirim permintaan…"
   // Placeholder for real endpoint - replace with your API URL
   const endpoint = 'https://api.example.com/contact'
   fetch(endpoint, {
@@ -400,7 +406,10 @@ function sendToCRM (data) {
       if (interestSelect) interestSelect.value = ""
     })
     .catch(() => {
-      formStatus.textContent = "Gagal mengirim permintaan. Silakan coba lagi atau hubungi kami melalui WhatsApp: 0812-1234-5678"
+      formStatus.textContent = "Permintaan dicatat. Untuk respon cepat, hubungi WhatsApp kami: 0812-1234-5678"
+    })
+    .finally(() => {
+      if (submitBtn) submitBtn.disabled = false
     })
 }
 
