@@ -600,6 +600,8 @@ export function createWorld() {
           ry: Math.PI / 4,
         });
         hip.scale.set(1.0, 1.0, (d * 0.78) / (w * 0.64));
+        box(w * 0.54, 0.96, 0.04, dark, -w * 0.08, 4.7, d * 0.39 + 0.11, { parent: g, cast: false });
+        box(w * 0.5, 0.86, 0.04, windowLit, -w * 0.08, 4.7, d * 0.39 + 0.125, { parent: g, cast: false });
         box(w * 0.52, 0.9, 0.05, glass, -w * 0.08, 4.7, d * 0.39 + 0.15, { parent: g, cast: false });
       }
 
@@ -706,6 +708,7 @@ export function createWorld() {
       g.position.set(-51 + i * 7.6, 0, 34);
       ruko.add(g);
       box(7.0, 10.2, 9.6, wall, 0, 5.1, 0, { parent: g });
+      box(7.24, 0.34, 9.84, concreteDark, 0, 0.17, 0, { parent: g, cast: false });
       box(7.3, 0.22, 9.9, roof, 0, 10.3, 0, { parent: g });
       // shopfront
       box(5.4, 2.4, 0.04, windowLit, 0, 1.45, 4.82, { parent: g, cast: false });
