@@ -649,7 +649,9 @@ export function createWorld() {
           const sx = face === "east" ? w / 2 : -w / 2;
           for (let i = 0; i < 3; i += 1) {
             const zz = -d / 2 + 2 + i * 2.6;
-            box(0.06, 1.4, 1.35, glass, sx + (face === "east" ? 0.04 : -0.04), y, zz, { parent: g, cast: false });
+            const ox = face === "east" ? 0.025 : -0.025;
+            box(0.04, 1.32, 1.28, windowLit, sx + ox, y, zz, { parent: g, cast: false });
+            box(0.06, 1.4, 1.35, glass, sx + (face === "east" ? 0.045 : -0.045), y, zz, { parent: g, cast: false });
           }
           box(0.72, 0.1, d * 0.72, concrete, sx + (face === "east" ? 0.38 : -0.38), y - 1.15, 0, { parent: g });
           box(0.05, 0.85, d * 0.72, metal, sx + (face === "east" ? 0.72 : -0.72), y - 0.72, 0, { parent: g, cast: false });
@@ -657,7 +659,9 @@ export function createWorld() {
           const sz = face === "south" ? d / 2 : -d / 2;
           for (let i = 0; i < 4; i += 1) {
             const xx = -w / 2 + 1.6 + i * ((w - 3.2) / 3);
-            box(1.15, 1.4, 0.06, glass, xx, y, sz + (face === "south" ? 0.04 : -0.04), { parent: g, cast: false });
+            const oz = face === "south" ? 0.025 : -0.025;
+            box(1.08, 1.32, 0.04, windowLit, xx, y, sz + oz, { parent: g, cast: false });
+            box(1.15, 1.4, 0.06, glass, xx, y, sz + (face === "south" ? 0.045 : -0.045), { parent: g, cast: false });
           }
         }
       }
@@ -704,12 +708,14 @@ export function createWorld() {
       box(7.0, 10.2, 9.6, wall, 0, 5.1, 0, { parent: g });
       box(7.3, 0.22, 9.9, roof, 0, 10.3, 0, { parent: g });
       // shopfront
-      box(5.6, 2.5, 0.08, glass, 0, 1.45, 4.85, { parent: g, cast: false });
+      box(5.4, 2.4, 0.04, windowLit, 0, 1.45, 4.82, { parent: g, cast: false });
+      box(5.6, 2.5, 0.08, glass, 0, 1.45, 4.86, { parent: g, cast: false });
       box(7.0, 0.5, 0.16, new THREE.MeshStandardMaterial({ color: rukoColors[i], roughness: 0.8 }), 0, 3.05, 4.9, { parent: g });
       box(6.6, 0.12, 1.2, roof, 0, 3.3, 5.35, { parent: g });
       // upper windows
       for (let f = 0; f < 2; f += 1) {
         for (let k = 0; k < 2; k += 1) {
+          box(2.1, 1.42, 0.04, windowLit, -1.7 + k * 3.4, 4.9 + f * 2.8, 4.82, { parent: g, cast: false });
           box(2.2, 1.5, 0.06, glass, -1.7 + k * 3.4, 4.9 + f * 2.8, 4.86, { parent: g, cast: false });
         }
       }
@@ -766,6 +772,7 @@ export function createWorld() {
 
     box(28, 0.06, 22, concrete, 30, 0.03, 6, { cast: false });
     box(19.6, 0.12, 9.8, concreteDark, 30, 0.07, 9, { cast: false });
+    box(18.4, 0.04, 8.6, paintBlue, 30, 0.06, 9, { cast: false });
     box(18.4, 0.5, 8.6, water, 30, 0.23, 9, { cast: false });
     box(19.2, 0.24, 0.5, white, 30, 0.36, 4.6, { cast: false });
     box(19.2, 0.24, 0.5, white, 30, 0.36, 13.4, { cast: false });
@@ -1022,11 +1029,11 @@ export function createWorld() {
 
     /* ---------------- perimeter greenery ---------------- */
     for (let x = -78; x <= 78; x += 9) {
-      if (Math.abs(x) > 10) {
-        tree(x + (x % 3), 62 + Math.abs(x % 4) * 1.6, 0.95 + (Math.abs(x) % 4) * 0.1, root, x % 2 ? 1 : 0);
-        if (Math.abs(x) % 2 === 0) {
-          tree(x - 2, 71 + Math.abs(x % 3) * 2, 1.15, root, 0);
-        }
+      if (Math.abs(x) > 14) {
+        tree(x + (x % 3), 61.2 + (x % 2) * 0.8, 0.95 + (Math.abs(x) % 4) * 0.08, root, x % 2 ? 1 : 0);
+      }
+      if (Math.abs(x) % 2 === 0) {
+        tree(x - 2, 86.5 + Math.abs(x % 3) * 2.4, 1.15, root, x % 4 ? 0 : 1);
       }
       if (Math.abs(x) > 12) {
         tree(x, -90 - Math.abs(x % 4) * 1.5, 1.05 + (Math.abs(x) % 5) * 0.08, root, 1);
