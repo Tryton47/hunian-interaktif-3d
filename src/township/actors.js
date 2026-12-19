@@ -718,9 +718,23 @@ export function createActors({ root, refs }) {
   const headBeamGeo = trackGeo(new THREE.ConeGeometry(1.1, 4.8, 12, 1, true));
   headBeamGeo.rotateZ(Math.PI / 2);
 
+  const carShadowGeo = trackGeo(new THREE.PlaneGeometry(4.55, 2.15));
+  carShadowGeo.rotateX(-Math.PI / 2);
+  const carShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x111310,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+  });
+  mats.push(carShadowMat);
+
   const makeCar = (color, style = "sedan") => {
     const g = new THREE.Group();
     root.add(g);
+
+    const shadow = new THREE.Mesh(carShadowGeo, carShadowMat);
+    shadow.position.y = 0.095;
+    g.add(shadow);
 
     const chassis = new THREE.Group();
     g.add(chassis);
