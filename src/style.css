@@ -1912,6 +1912,16 @@ h2 em {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .marker__dot,
+  .marker__label,
+  .zone-panel,
+  .hero__copy {
+    transition: none;
+  }
+}
+
 @media (hover: none) {
   .product__hint {
     opacity: 1;
