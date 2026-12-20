@@ -368,6 +368,14 @@ export function createActors({ root, refs }) {
     0.88,
     { shirt: 0xd9b08c, pants: 0x4b5450, scale: 0.95, cornerRadius: 0.4, canPause: true, startU: 0.25 },
   );
+  // cozy kost boutique villa garden promenade stroll
+  walker(
+    [
+      [-45, 4.4], [-17, 4.4], [-17, 5.8], [-45, 5.8],
+    ],
+    0.92,
+    { shirt: 0x5f765f, pants: 0x3e423c, scale: 0.98, cornerRadius: 0.6, canPause: true, startU: 0.2 },
+  );
   // cluster resident
   walker(
     [
