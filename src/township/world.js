@@ -700,6 +700,13 @@ export function createWorld() {
     tree(-50, 5.1, 0.85, kost, 1);
     tree(-37.8, -4.1, 0.72, kost, 0);
     tree(-25.2, 14.3, 0.72, kost, 1);
+    // warm garden bollard path lights along Cozy Kost promenade
+    [-42, -32, -22, -14].forEach((bx) => {
+      [3.3, 6.9].forEach((bz) => {
+        cyl(0.06, 0.07, 0.65, 6, dark, bx, 0.32, bz, { parent: kost });
+        ball(0.08, lampGlass, bx, 0.7, bz, { parent: kost, cast: false, segs: 8, rings: 6 });
+      });
+    });
     bush(-31.5, 5.1, 0.9, kost);
 
     /* ---------------- ruko row ---------------- */
