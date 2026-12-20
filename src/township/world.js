@@ -22,19 +22,19 @@ function grassTexture() {
     ctx.fillRect(0, 0, s, s);
     // Subtle lawn mowing bands for crisp architectural depth
     ctx.fillStyle = "rgba(116, 144, 92, 0.14)";
-    for (let x = 0; x < s; x += 64) {
-      ctx.fillRect(x, 0, 32, s);
+    for (let x = 0; x < s; x += 32) {
+      ctx.fillRect(x, 0, 16, s);
     }
-    for (let i = 0; i < 600; i += 1) {
+    for (let i = 0; i < 280; i += 1) {
       const x = Math.random() * s;
       const y = Math.random() * s;
       const light = Math.random() > 0.5;
       ctx.fillStyle = light
         ? `rgba(128, 156, 102, ${0.04 + Math.random() * 0.06})`
         : `rgba(48, 64, 36, ${0.04 + Math.random() * 0.06})`;
-      ctx.fillRect(x, y, 2 + Math.random() * 4, 2 + Math.random() * 4);
+      ctx.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 3);
     }
-  }, 512);
+  }, 256);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(90, 90);
   return tex;
@@ -217,7 +217,7 @@ export function createWorld() {
   const cyl = (rt, rb, h, seg, m, x, y, z, opts) =>
     add(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, opts);
   const ball = (r, m, x, y, z, opts) =>
-    add(new THREE.SphereGeometry(r, opts?.segs ?? 14, opts?.rings ?? 10), m, x, y, z, opts);
+    add(new THREE.SphereGeometry(r, opts?.segs ?? 10, opts?.rings ?? 8), m, x, y, z, opts);
 
   /* ---------------- ground + roads ---------------- */
   const ground = add(new THREE.PlaneGeometry(2400, 2400), grass, 0, 0, -10, {
