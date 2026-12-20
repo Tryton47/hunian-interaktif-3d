@@ -1915,6 +1915,19 @@ h2 em {
   }
 }
 
+@media (max-width: 390px) {
+  .hero__actions .btn {
+    padding: 12px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .hero__option {
+    padding: 6px 9px;
+    font-size: 0.64rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marker,
   .marker__dot,
