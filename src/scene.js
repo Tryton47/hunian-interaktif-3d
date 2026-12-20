@@ -75,8 +75,9 @@ export function createTownshipScene(canvas, options = {}) {
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.06, 0.35, 0.96);
+  bloomPass.enabled = !lowPower;
   composer.addPass(bloomPass);
-  if (mobileQuery.matches) {
+  if (isMobile) {
     bloomPass.strength = 0.04;
   }
   composer.addPass(new OutputPass());
@@ -173,7 +174,7 @@ export function createTownshipScene(canvas, options = {}) {
   let pollen = null;
   let pollenBase = null;
   if (!reduceMotion) {
-    const count = 180;
+    const count = isMobile ? 70 : 180;
     pollenBase = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
       pollenBase[i * 3] = (Math.random() - 0.5) * 150;
@@ -524,7 +525,8 @@ export function createTownshipScene(canvas, options = {}) {
       duskLightTarget = 16;
       actors.setMood?.("dusk");
       renderer.toneMappingExposure = 0.95;
-      bloomPass.strength = 0.2;
+      bloomPass.enabled = true;
+      bloomPass.strength = isMobile ? 0.14 : 0.2;
       bloomPass.threshold = 0.85;
       bloomPass.radius = 0.5;
     } else {
@@ -555,6 +557,7 @@ export function createTownshipScene(canvas, options = {}) {
       duskLightTarget = 0;
       actors.setMood?.("day");
       renderer.toneMappingExposure = 0.96;
+      bloomPass.enabled = !lowPower;
       bloomPass.strength = 0.05;
       bloomPass.threshold = 0.96;
       bloomPass.radius = 0.35;
