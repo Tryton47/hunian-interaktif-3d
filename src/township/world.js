@@ -632,71 +632,71 @@ export function createWorld() {
       return g;
     };
 
-    /* ---------------- kost premium ---------------- */
-    const kostBuilding = (parent, x, z, w, d, floors, face) => {
+    /* ---------------- kost premium (detached boutique 2-story villas, 6-10 rooms each) ---------------- */
+    const kostVilla = (parent, x, z, ry, warmTone = false) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
+      g.rotation.y = ry;
       parent.add(g);
-      const h = floors * 3.05;
-      box(w, h, d, wall, 0, h / 2, 0, { parent: g });
-      box(w * 0.34, h, 0.1, wood, -w * 0.24, h / 2, d / 2 + 0.06, { parent: g });
 
-      for (let f = 1; f <= floors; f += 1) {
-        const y = f * 3.05 - 1.5;
-        box(w + 0.16, 0.18, d + 0.16, concreteDark, 0, y - 1.42, 0, { parent: g, cast: false });
-        // windows / balconies on the courtyard face
-        if (face === "east" || face === "west") {
-          const sx = face === "east" ? w / 2 : -w / 2;
-          for (let i = 0; i < 3; i += 1) {
-            const zz = -d / 2 + 2 + i * 2.6;
-            const ox = face === "east" ? 0.025 : -0.025;
-            box(0.04, 1.32, 1.28, windowLit, sx + ox, y, zz, { parent: g, cast: false });
-            box(0.06, 1.4, 1.35, glass, sx + (face === "east" ? 0.045 : -0.045), y, zz, { parent: g, cast: false });
-          }
-          box(0.72, 0.1, d * 0.72, concrete, sx + (face === "east" ? 0.38 : -0.38), y - 1.15, 0, { parent: g });
-          box(0.05, 0.85, d * 0.72, metal, sx + (face === "east" ? 0.72 : -0.72), y - 0.72, 0, { parent: g, cast: false });
-        } else {
-          const sz = face === "south" ? d / 2 : -d / 2;
-          for (let i = 0; i < 4; i += 1) {
-            const xx = -w / 2 + 1.6 + i * ((w - 3.2) / 3);
-            const oz = face === "south" ? 0.025 : -0.025;
-            box(1.08, 1.32, 0.04, windowLit, xx, y, sz + oz, { parent: g, cast: false });
-            box(1.15, 1.4, 0.06, glass, xx, y, sz + (face === "south" ? 0.045 : -0.045), { parent: g, cast: false });
-          }
-        }
+      const w = 6.8;
+      const d = 5.4;
+      // ground floor + stone plinth
+      box(w, 3.0, d, warmTone ? wallWarm : wall, 0, 1.5, 0, { parent: g });
+      box(w + 0.2, 0.28, d + 0.2, concreteDark, 0, 0.14, 0, { parent: g, cast: false });
+      box(w + 0.6, 0.18, d + 0.6, roof, 0, 3.08, 0, { parent: g });
+
+      // recessed upper floor creating private balcony terrace on front (+Z)
+      box(w - 0.6, 2.7, d - 0.9, wall, 0, 4.5, -0.35, { parent: g });
+      box(w + 0.4, 0.22, d + 0.3, roof, 0, 5.92, -0.2, { parent: g });
+      box(w + 0.1, 0.08, d, wood, 0, 5.8, -0.2, { parent: g, cast: false });
+      // balcony glass/metal guardrail
+      box(w - 0.4, 0.72, 0.06, metal, 0, 3.52, d / 2 - 0.05, { parent: g, cast: false });
+
+      // large black-framed windows + warm interior backing on both floors
+      [-1.55, 0.95].forEach((wx) => {
+        box(1.55, 1.85, 0.04, dark, wx, 1.48, d / 2 + 0.01, { parent: g, cast: false });
+        box(1.42, 1.72, 0.04, windowLit, wx, 1.48, d / 2 + 0.025, { parent: g, cast: false });
+        box(1.48, 1.78, 0.05, glass, wx, 1.48, d / 2 + 0.045, { parent: g, cast: false });
+        box(1.45, 1.65, 0.04, dark, wx, 4.45, d / 2 - 0.79, { parent: g, cast: false });
+        box(1.32, 1.52, 0.04, windowLit, wx, 4.45, d / 2 - 0.775, { parent: g, cast: false });
+        box(1.38, 1.58, 0.05, glass, wx, 4.45, d / 2 - 0.755, { parent: g, cast: false });
+      });
+
+      // vertical teak WPC wood louver slats (kisi-kisi)
+      for (let i = 0; i < 4; i += 1) {
+        box(0.08, 2.55, 0.14, wood, 2.15 + i * 0.24, 4.45, d / 2 - 0.72, { parent: g });
+        box(0.08, 2.65, 0.14, woodDark, -2.85 + i * 0.2, 1.45, d / 2 + 0.08, { parent: g });
       }
 
-      box(w + 0.9, 0.26, d + 0.9, roof, 0, h + 0.13, 0, { parent: g });
-      // entrance canopy
-      box(2.2, 0.12, 1.5, wood, 0, 2.6, d / 2 + 0.7, { parent: g });
-      box(0.1, 2.5, 0.1, woodDark, -1, 1.25, d / 2 + 1.35, { parent: g });
-      box(0.1, 2.5, 0.1, woodDark, 1, 1.25, d / 2 + 1.35, { parent: g });
+      // minimalist porch canopy + stepping path
+      box(2.2, 0.12, 1.15, wood, 0, 2.55, d / 2 + 0.45, { parent: g });
+      box(1.5, 0.05, 1.4, concrete, 0, 0.025, d / 2 + 0.75, { parent: g, cast: false });
       return g;
     };
 
     const kost = zoneGroup("kost");
-    kost.position.set(-34, 0, 5.2);
-    kostBuilding(kost, -7, 1.5, 7, 14, 3, "east");
-    kostBuilding(kost, 9, 1.5, 7, 14, 3, "west");
-    kostBuilding(kost, 1, -6.2, 13, 5.4, 3, "south");
-    // courtyard
-    box(19, 0.06, 15, concrete, 1, 0.03, 1.8, { parent: kost, cast: false });
-    box(7.5, 0.1, 3.4, concreteDark, 1, 0.06, 5.0, { parent: kost, cast: false });
-    box(6.3, 0.42, 2.5, water, 1, 0.24, 5.0, { parent: kost, cast: false });
-    for (let i = 0; i < 4; i += 1) {
-      box(0.06, 3.1, 0.06, woodDark, -2.6 + i * 2.4, 1.55, 8.8, { parent: kost });
-    }
-    box(8.4, 0.16, 3.2, wood, 1, 3.1, 9.0, { parent: kost });
-    bench(-5.5, 8.2, Math.PI, kost);
-    bench(7.4, 8.2, Math.PI, kost);
-    umbrella(-6.2, 1.2, kost);
-    umbrella(8.2, 1.2, kost);
-    palm(-9.4, 8.6, 0.9, kost);
-    palm(11.2, 8.6, 0.9, kost);
-    tree(-10.8, -3.5, 0.9, kost, 1);
-    tree(12.2, -3.5, 0.9, kost, 1);
-    // management office sign
-    box(2.4, 0.5, 0.1, dark, 1, 2.4, 9.35, { parent: kost, cast: false });
+    // 6 detached boutique villas (3 north row, 3 south row) along a landscaped courtyard lane
+    [-44, -31.5, -19].forEach((kx, idx) => {
+      kostVilla(kost, kx, -0.4, 0, idx % 2 === 1);
+      kostVilla(kost, kx, 10.6, Math.PI, idx % 2 === 0);
+    });
+    // central stone promenade + minimalist dry garden + entrance pergola near boulevard
+    box(34, 0.06, 3.0, concrete, -31.5, 0.03, 5.1, { parent: kost, cast: false });
+    box(4.8, 0.12, 2.2, wood, -12.8, 2.9, 5.1, { parent: kost });
+    box(0.12, 2.9, 0.12, dark, -14.8, 1.45, 4.1, { parent: kost });
+    box(0.12, 2.9, 0.12, dark, -10.8, 1.45, 4.1, { parent: kost });
+    box(0.12, 2.9, 0.12, dark, -14.8, 1.45, 6.1, { parent: kost });
+    box(0.12, 2.9, 0.12, dark, -10.8, 1.45, 6.1, { parent: kost });
+    box(2.4, 0.45, 0.1, dark, -10.8, 2.4, 5.1, { parent: kost, ry: Math.PI / 2, cast: false });
+    bench(-38, 5.1, 0, kost);
+    bench(-25, 5.1, Math.PI, kost);
+    palm(-13, 1.2, 0.85, kost);
+    palm(-13, 9.2, 0.85, kost);
+    tree(-50, 5.1, 0.85, kost, 1);
+    tree(-37.8, -4.1, 0.72, kost, 0);
+    tree(-25.2, 14.3, 0.72, kost, 1);
+    bush(-31.5, 5.1, 0.9, kost);
 
     /* ---------------- ruko row ---------------- */
     const ruko = zoneGroup("ruko");
