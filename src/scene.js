@@ -18,14 +18,16 @@ const clamp = THREE.MathUtils.clamp;
 export function createTownshipScene(canvas, options = {}) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobileQuery = window.matchMedia("(max-width: 900px)");
+  const isMobile = mobileQuery.matches;
+  const lowPower = isMobile || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !isMobile,
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -132,7 +134,8 @@ export function createTownshipScene(canvas, options = {}) {
   sun.position.set(62, 108, 48);
   sun.target.position.set(0, 0, -12);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowRes = isMobile ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
   sun.shadow.camera.near = 10;
   sun.shadow.camera.far = 280;
   sun.shadow.camera.left = -82;
@@ -688,8 +691,9 @@ export function createTownshipScene(canvas, options = {}) {
         1.62 + Math.sin(t * 2.6) * 0.1 + Math.sin(t * 7.3 + 1.2) * 0.04;
     }
 
-    // shadows follow the moving crowd, but 30fps is plenty
-    if (frame % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    // shadows follow the moving crowd; throttle slightly more on mobile/low-power
+    const shadowInterval = lowPower ? 3 : 2;
+    if (frame % shadowInterval === 0) renderer.shadowMap.needsUpdate = true;
 
     if (pollen) {
       const pos = pollen.geometry.attributes.position;
