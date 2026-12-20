@@ -601,6 +601,10 @@ export function createWorld() {
         box(w * 0.54, 0.96, 0.04, dark, -w * 0.08, 4.7, d * 0.39 + 0.11, { parent: g, cast: false });
         box(w * 0.5, 0.86, 0.04, windowLit, -w * 0.08, 4.7, d * 0.39 + 0.125, { parent: g, cast: false });
         box(w * 0.52, 0.9, 0.05, glass, -w * 0.08, 4.7, d * 0.39 + 0.15, { parent: g, cast: false });
+        // upper floor vertical WPC wood louver accent
+        for (let s = 0; s < 3; s += 1) {
+          box(0.08, 1.85, 0.14, wood, w * 0.2 + s * 0.18, 4.6, d * 0.39 + 0.15, { parent: g });
+        }
       }
 
       // ground-floor glazing + recessed dark frames + warm interior backing
@@ -708,11 +712,15 @@ export function createWorld() {
       box(7.0, 10.2, 9.6, wall, 0, 5.1, 0, { parent: g });
       box(7.24, 0.34, 9.84, concreteDark, 0, 0.17, 0, { parent: g, cast: false });
       box(7.3, 0.22, 9.9, roof, 0, 10.3, 0, { parent: g });
+      // vertical architectural divider fins
+      box(0.18, 10.3, 0.45, dark, -3.45, 5.15, 4.95, { parent: g });
+      box(0.18, 10.3, 0.45, dark, 3.45, 5.15, 4.95, { parent: g });
       // shopfront
       box(5.4, 2.4, 0.04, windowLit, 0, 1.45, 4.82, { parent: g, cast: false });
       box(5.6, 2.5, 0.08, glass, 0, 1.45, 4.86, { parent: g, cast: false });
       box(7.0, 0.5, 0.16, new THREE.MeshStandardMaterial({ color: rukoColors[i], roughness: 0.8 }), 0, 3.05, 4.9, { parent: g });
       box(6.6, 0.12, 1.2, roof, 0, 3.3, 5.35, { parent: g });
+      box(6.4, 0.06, 1.0, wood, 0, 3.22, 5.3, { parent: g, cast: false });
       // upper windows
       for (let f = 0; f < 2; f += 1) {
         for (let k = 0; k < 2; k += 1) {
