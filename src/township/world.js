@@ -439,12 +439,10 @@ export function createWorld() {
     if (Math.abs(x) < 10) continue;
     lampPole(x, 65.1, -Math.PI / 2);
   }
-  // real warm architectural/street light pools for dusk mode
+  // real warm architectural/street light pools for dusk mode (4 key pools keep mobile shaders light)
   [
-    [0, 4.2, 49, 18],
-    [0, 5.2, 57.5, 22],
-    [0, 5.0, 22, 24],
-    [0, 5.0, -12, 24],
+    [0, 5.0, 53, 24],
+    [0, 5.2, 6, 26],
     [30, 4.5, 6, 24],
     [-34, 4.5, 5, 22],
   ].forEach(([lx, ly, lz, dist]) => {
