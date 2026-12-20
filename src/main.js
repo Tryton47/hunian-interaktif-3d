@@ -333,6 +333,18 @@ if (finePointer && !reduceMotion) {
   const ring = $(".cursor__ring");
   const target = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   const ringPos = { ...target };
+  let cursorRaf = 0;
+
+  const loop = () => {
+    cursorRaf = 0;
+    if (document.hidden) return;
+    ringPos.x += (target.x - ringPos.x) * 0.18;
+    ringPos.y += (target.y - ringPos.y) * 0.18;
+    if (ring) ring.style.transform = `translate3d(${ringPos.x.toFixed(1)}px, ${ringPos.y.toFixed(1)}px, 0)`;
+    if (Math.abs(target.x - ringPos.x) > 0.15 || Math.abs(target.y - ringPos.y) > 0.15) {
+      cursorRaf = requestAnimationFrame(loop);
+    }
+  };
 
   window.addEventListener(
     "pointermove",
@@ -342,17 +354,10 @@ if (finePointer && !reduceMotion) {
       if (dot) dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       const hot = e.target?.closest?.("a, button, select, input, textarea, [data-magnetic]");
       $(".cursor")?.classList.toggle("is-hover", Boolean(hot));
+      if (!cursorRaf) cursorRaf = requestAnimationFrame(loop);
     },
     { passive: true },
   );
-
-  const loop = () => {
-    ringPos.x += (target.x - ringPos.x) * 0.18;
-    ringPos.y += (target.y - ringPos.y) * 0.18;
-    if (ring) ring.style.transform = `translate3d(${ringPos.x}px, ${ringPos.y}px, 0)`;
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
 
   $$("[data-magnetic]").forEach((el) => {
     el.addEventListener("pointermove", (e) => {
