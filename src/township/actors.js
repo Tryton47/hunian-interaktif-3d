@@ -717,7 +717,7 @@ export function createActors({ root, refs }) {
     side: THREE.DoubleSide,
   });
   mats.push(headBeamMat);
-  const headBeamGeo = trackGeo(new THREE.ConeGeometry(1.1, 4.8, 12, 1, true));
+  const headBeamGeo = trackGeo(new THREE.ConeGeometry(1.1, 4.8, 8, 1, true));
   headBeamGeo.rotateZ(Math.PI / 2);
 
   const carShadowGeo = trackGeo(new THREE.PlaneGeometry(4.55, 2.15));
@@ -1160,8 +1160,9 @@ export function createActors({ root, refs }) {
 
   /* ---------------- update loop ---------------- */
   const update = (t, dt) => {
-    for (const a of actors) a.update(t, dt);
-    for (const m of mixers) m.update(dt);
+    const safeDt = Math.min(dt, 0.05);
+    for (const a of actors) a.update(t, safeDt);
+    for (const m of mixers) m.update(safeDt);
   };
 
   const dispose = () => {
